@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="타미 책을 실제 책처럼 한 쪽씩 넘겨 보는 페이지.">
+<meta name="theme-color" content="#8e8e8c">
+<link rel="icon" href="data:,">
+<title>타미</title>
+<style>
+/* Hallmark · shape: app screen · genre: editorial · theme: custom (grey table, the book's black and white, one red thread) · signature: face fragments stacking as the pages turn, a stab-bound book you can turn in your hand · contrast: pass · v2.0.0 */
+/* critique: the book is the only object; controls are flat paper bands pulled from the edges, marked only by the binding thread's red */
+/* Hallmark · dismissed F7 · .handle and the slider thumb are controls; round is the shape of a thumb and a hole */
+
+:root {
+  --color-table: #8e8e8c;
+  --color-paper: #fbf9f5;
+  --color-ink: #1d1b1a;
+  --color-ink-muted: #5b5652;
+  --color-rule: #d6d4d0;
+  --color-thread: #b3261e;
+  --color-thread-dark: #6e140f;
+  --color-hole: rgb(20 18 16 / 0.78);
+  --color-hole-dent: rgb(20 18 16 / 0.16);
+  --color-thread-shadow: #2a1310;
+  --color-thread-hi: #e2655a;
+  --color-handle: rgb(251 249 245 / 0.6);
+  --color-shade: rgb(0 0 0 / 0.14);
+  --color-shade-none: rgb(0 0 0 / 0);
+  --color-sheen: rgb(255 255 255 / 0.08);
+  --color-sheen-dark: rgb(0 0 0 / 0.06);
+  --color-contact: rgb(16 14 12 / 0.32);
+  --color-cast: rgb(16 14 12 / 0.30);
+  --color-cast-ink: #100e0c;
+  --color-edge-paper: #efe9df;
+  --color-edge-line: #d8d0c3;
+  --color-hinge: rgb(0 0 0 / 0.08);
+  --color-spec: rgb(255 253 248 / 0.9);
+  --color-face-shade: #141210;
+
+  /* 필터: 회색조로 바꾼 뒤 어두운 쪽은 잉크색(screen), 밝은 쪽은 종이색(multiply)으로 */
+  --ink-news: #222224;   --paper-news: #e8e3d6;
+  --ink-red: #cc2926;    --paper-red: #f6efe6;
+  --ink-pink: #ff48b0;   --paper-pink: #f6efe6;
+  --ink-green: #00a95c;  --paper-green: #f6efe6;
+  --ink-blue: #1c4f8c;   --paper-blue: #f0f5f8;
+  --ink-gold: #121212;   --paper-gold: #cca861;
+
+  --font-ui: "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", system-ui, sans-serif;
+  --text-sm: 0.8125rem;
+  --text-base: 1rem;
+  --dur-short: 180ms;
+  --dur-panel: 300ms;
+  --dur-shift: 700ms;
+  --dur-cover: 850ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-book: cubic-bezier(0.3, 0.7, 0.2, 1);
+  --tint-filter: none;
+  --tint-screen: transparent;
+  --tint-mult: transparent;
+  /* 빛 방향(스크립트가 갱신) */
+  --cast-x: 6px;
+  --cast-y: 9px;
+  --sheen-angle: 145deg;
+}
+
+[data-tint="sepia"]  { --tint-filter: sepia(0.6) contrast(0.96); }
+[data-tint="news"]   { --tint-filter: grayscale(1) contrast(1.1); --tint-screen: var(--ink-news);  --tint-mult: var(--paper-news); }
+[data-tint="red"]    { --tint-filter: grayscale(1);              --tint-screen: var(--ink-red);   --tint-mult: var(--paper-red); }
+[data-tint="pink"]   { --tint-filter: grayscale(1);              --tint-screen: var(--ink-pink);  --tint-mult: var(--paper-pink); }
+[data-tint="green"]  { --tint-filter: grayscale(1);              --tint-screen: var(--ink-green); --tint-mult: var(--paper-green); }
+[data-tint="blue"]   { --shadow-filter: grayscale(1); --tint-filter: grayscale(1) invert(1);    --tint-screen: var(--ink-blue);  --tint-mult: var(--paper-blue); }
+[data-tint="gold"]   { --shadow-filter: grayscale(1); --tint-filter: grayscale(1) invert(1);    --tint-screen: var(--ink-gold);  --tint-mult: var(--paper-gold); }
+[data-tint="invert"] { --shadow-filter: none; --tint-filter: invert(1); }
+
+*, *::before, *::after { box-sizing: border-box; }
+::selection { background: var(--color-thread); color: var(--color-paper); }
+html { scrollbar-color: var(--color-ink-muted) var(--color-paper); caret-color: var(--color-thread); }
+html, body { overflow-x: clip; }
+html, body { margin: 0; height: 100%; overflow-y: clip; overscroll-behavior: none; }
+body {
+  font-family: var(--font-ui);
+  font-size: var(--text-base);
+  color: var(--color-ink);
+  background: var(--color-table);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
+  /* 사파리는 끌 때 글자를 선택해 화면 전체가 선택색으로 칠해진다 */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+html:not(.js) body { -webkit-user-select: text; user-select: text; }
+
+.stage {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: max(2vmin, env(safe-area-inset-top)) max(2vmin, env(safe-area-inset-right)) max(2vmin, env(safe-area-inset-bottom)) max(2vmin, env(safe-area-inset-left));
+}
+/* 필터는 3D 바깥 컨테이너가 아니라 평평한 요소마다 따로 건다 (3D와 겹치면 색이 틀어진다) */
+.table { position: fixed; inset: 0; background: var(--color-table); }
+.table, .book, .view { filter: var(--tint-filter); }
+.sh, .cast { filter: var(--shadow-filter, var(--tint-filter)); }
+.tint {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  display: none;
+}
+.tint--screen { background: var(--tint-screen); mix-blend-mode: screen; }
+.tint--mult { background: var(--tint-mult); mix-blend-mode: multiply; }
+[data-tint="news"] .tint, [data-tint="red"] .tint, [data-tint="pink"] .tint, [data-tint="green"] .tint, [data-tint="blue"] .tint, [data-tint="gold"] .tint { display: block; }
+
+/* 펼친 책(964:340)이 화면에 꽉 차게 */
+.shift {
+  position: relative;
+  width: min(100%, calc((100dvh - 4vmin) * 964 / 340));
+  transition: transform var(--dur-shift) var(--ease-book);
+}
+.shift[data-closed="front"] { transform: translateX(-25%); }
+.shift[data-closed="back"]  { transform: translateX(25%); }
+
+/* 책상에 놓인 책의 그림자: 맞닿은 곳의 짙은 그림자 + 빛 반대쪽으로 지는 그림자 */
+.sh {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  box-shadow: 0 0.5px 1.5px var(--color-contact), var(--cast-x) var(--cast-y) 16px var(--color-cast);
+  opacity: 0;
+  transition: opacity 400ms ease;
+  pointer-events: none;
+}
+.sh--l { left: 0; }
+.sh--r { left: 50%; }
+.sh.is-on { opacity: 1; }
+.has-object .sh { opacity: 0; transition: none; }
+.sh.is-now { transition: none; }
+/* 표지가 넘어가는 동안 내려앉는 쪽은 비워 두고(닿은 뒤 짧게 짙어짐), 들리는 쪽은 바로 지운다 */
+.sh.is-landed { transition: opacity 220ms ease-out; }
+/* 표지가 넘어갈 때 라이브러리의 안쪽 그림자는 장이 없는 빈 책상까지 덮으므로 끈다 */
+.book.is-cover-turn .stf__hardInnerShadow { display: none !important; }
+/* 표지를 넘길 때 라이브러리는 표지 반대편(아직 책장이 없는 빈 책상)에 장 크기의 그림자를 깐다 */
+.book .stf__hardShadow { display: none !important; }
+
+.book .stf__block { isolation: isolate; }
+.page { background: var(--color-paper); overflow: hidden; }
+.page img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }
+/* 겹침: 각 이미지 쪽은 이미 합성된 겹침(full)을 보여 주므로 평소엔 불투명하다.
+   앞으로 넘길 때 넘어오는 이미지 쪽만 자기 이미지(own)를 들고 아래 쪽과 곱해진다:
+   반만 덮여도 덮인 만큼 바로 합쳐진다.
+   (뒤로 넘길 때 드러나는 쪽까지 곱하면, 라이브러리가 밑에 남겨 둔 지금 쪽이 비쳐
+   이미지가 끝까지 남아 있다가 넘김이 끝나는 순간 툭 빠졌다) */
+.page--img.is-mult { mix-blend-mode: multiply; }
+.lift { position: absolute; pointer-events: none; overflow: hidden; }
+.lift img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.stack { position: relative; width: 100%; height: 100%; }
+.stack .layer { position: absolute; inset: 0; }
+/* 자기 이미지(own)는 늘 겹침(full) 밑에 그려 둔다: 사파리는 숨긴 이미지를 미리 풀어 두지 않아서
+   넘기기 시작하는 순간 빈 장이 되어 이미지가 날아간 것처럼 보였다. 넘기는 동안엔 full만 감춘다. */
+.stack .full { z-index: 1; }
+.stack.is-turning .full { visibility: hidden; }
+
+.page::before, .page::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.page::before { background: linear-gradient(var(--sheen-angle), var(--color-sheen), var(--color-shade-none) 45%, var(--color-sheen-dark)); }
+.page--img::before { background: none; }
+.page.--left::after  { background: linear-gradient(to left,  var(--color-shade) 0, var(--color-shade-none) 6%); }
+.page.--right::after { background: linear-gradient(to right, var(--color-shade) 0, var(--color-shade-none) 6%); }
+.page--hard::after { background: none !important; }
+
+/* 일본식 제본 실 */
+.stitch { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; overflow: visible; }
+.stitch .dent { fill: none; stroke: var(--color-hole-dent); stroke-width: 1.2; }
+.stitch .hole { fill: var(--color-hole); }
+.stitch path { fill: none; stroke-linecap: butt; }
+.stitch .t-sh2 { stroke: var(--color-thread-shadow); stroke-width: 5; opacity: 0.35; }
+.stitch .t-sh { stroke: var(--color-thread-shadow); stroke-width: 3.2; opacity: 0.6; }
+.stitch .t-edge { stroke: var(--color-thread-dark); stroke-width: 2.9; }
+.stitch .t-base { stroke: var(--color-thread); stroke-width: 2.2; }
+.stitch .t-twist { stroke: var(--color-thread-dark); stroke-width: 2.2; stroke-dasharray: 0.55 1.05; opacity: 0.55; }
+.stitch .t-hi { stroke: var(--color-thread-hi); stroke-width: 0.5; stroke-dasharray: 0.9 0.7; opacity: 0.7; }
+
+/* 닫힌 책: 끌어서 돌려 보는 3D 오브젝트 */
+.object {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 50%;
+  z-index: 3;
+  display: none;
+  cursor: grab;
+  touch-action: none;
+  outline: none;
+}
+.shift[data-closed="back"] .object { left: 0; }
+.has-object .object { display: block; }
+.has-object .book { visibility: hidden; }
+.object.is-dragging { cursor: grabbing; }
+.object:focus-visible .b3 { outline: 1px solid var(--color-ink); outline-offset: 10px; }
+.cast { position: absolute; left: -60%; top: -60%; width: 220%; height: 220%; pointer-events: none; }
+/* 사파리는 3D 면에 직접 filter를 걸면 면이 사라지거나 붉게 칠해진다: 평면 감싸개에 건다 */
+.view { position: absolute; inset: 0; perspective: 2200px; perspective-origin: 50% -30%; }
+.b3 { position: absolute; inset: 0; -webkit-transform-style: preserve-3d; transform-style: preserve-3d; will-change: transform; }
+.face { position: absolute; -webkit-backface-visibility: hidden; backface-visibility: hidden; overflow: hidden; }
+.face::before { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at 40% 35%, var(--color-spec), var(--color-shade-none) 75%); opacity: var(--spec, 0); pointer-events: none; z-index: 3; }
+.face::after { content: ""; position: absolute; inset: 0; background: var(--color-face-shade); opacity: var(--shade, 0); pointer-events: none; z-index: 3; }
+.f-front, .f-back { inset: 0; background: var(--color-paper); }
+.f-front img, .f-back img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-select: none; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+.f-front { transform: translateZ(calc(var(--t) / 2)); }
+.f-back  { transform: rotateY(180deg) translateZ(calc(var(--t) / 2)); }
+.f-spine, .f-fore { top: 0; height: 100%; width: var(--t); left: calc(50% - var(--t) / 2); }
+.f-spine {
+  transform: rotateY(-90deg) translateZ(calc(var(--w) / 2));
+  background: linear-gradient(to right, var(--color-edge-line), var(--color-paper) 18%, var(--color-paper) 82%, var(--color-edge-line));
+}
+.f-fore {
+  transform: rotateY(90deg) translateZ(calc(var(--w) / 2 - 1px));
+  background:
+    linear-gradient(to right, var(--color-edge-line) 0 1px, var(--color-shade-none) 1px calc(100% - 1px), var(--color-edge-line) calc(100% - 1px)),
+    repeating-linear-gradient(to right, var(--color-edge-paper) 0 1.5px, var(--color-edge-line) 1.5px 2px);
+}
+.f-top, .f-bottom { left: 0; width: 100%; height: var(--t); top: calc(50% - var(--t) / 2); }
+.f-top    { transform: rotateX(90deg) translateZ(calc(var(--h) / 2 - 1px)); }
+.f-bottom { transform: rotateX(-90deg) translateZ(calc(var(--h) / 2 - 1px)); }
+.f-top, .f-bottom {
+  background:
+    linear-gradient(to bottom, var(--color-edge-line) 0 1px, var(--color-shade-none) 1px calc(100% - 1px), var(--color-edge-line) calc(100% - 1px)),
+    repeating-linear-gradient(to bottom, var(--color-edge-paper) 0 1.5px, var(--color-edge-line) 1.5px 2px);
+}
+
+/* 가장자리 손잡이: 위는 챕터, 아래는 쪽 이동 */
+.handle {
+  position: fixed;
+  left: 50%;
+  z-index: 5;
+  width: 4rem;
+  height: 1.5rem;
+  margin-left: -2rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  opacity: 0.5;
+  transition: opacity var(--dur-short) ease;
+}
+.handle::before { content: ""; width: 2rem; height: 2px; background: var(--color-handle); }
+.handle--top { top: max(0.25rem, env(safe-area-inset-top)); }
+.handle--bottom { bottom: max(0.25rem, env(safe-area-inset-bottom)); }
+.handle:hover { opacity: 1; }
+.handle:focus-visible { opacity: 1; outline: 1px solid var(--color-paper); outline-offset: 2px; transition: none; }
+
+/* 패널: 평평한 종이 띠 */
+.scrim { position: fixed; inset: 0; z-index: 8; display: none; }
+[data-panel] .scrim { display: block; }
+.panel {
+  position: fixed;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  visibility: hidden;
+  transition: transform var(--dur-panel) var(--ease-out), visibility 0s linear var(--dur-panel);
+}
+.panel--top {
+  top: 0;
+  border-bottom: 1px solid var(--color-rule);
+  transform: translateY(-101%);
+  padding: max(0.75rem, env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right)) 0.75rem max(1.25rem, env(safe-area-inset-left));
+}
+.panel--bottom {
+  bottom: 0;
+  border-top: 1px solid var(--color-rule);
+  transform: translateY(101%);
+  padding: 0.5rem max(1.25rem, env(safe-area-inset-right)) max(0.5rem, env(safe-area-inset-bottom)) max(1.25rem, env(safe-area-inset-left));
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+[data-panel="top"] .panel--top, [data-panel="bottom"] .panel--bottom {
+  transform: translateY(0);
+  visibility: visible;
+  transition: transform var(--dur-panel) var(--ease-out), visibility 0s;
+}
+
+.scrub {
+  flex: 1;
+  min-width: 0;
+  height: 2.75rem;
+  margin: 0;
+  background: none;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+}
+.scrub::-webkit-slider-runnable-track { height: 4px; background: linear-gradient(var(--color-shade-none) 0 1.5px, var(--color-ink) 1.5px 2.5px, var(--color-shade-none) 2.5px); }
+.scrub::-moz-range-track { height: 1px; background: var(--color-ink); }
+.scrub::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -4px; border: 0; border-radius: 50%; background: var(--color-thread); transition: transform var(--dur-short) ease; }
+.scrub::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: var(--color-thread); }
+.scrub:hover::-webkit-slider-thumb { transform: scale(1.3); }
+.scrub:active::-webkit-slider-thumb { transform: scale(1.5); }
+.scrub:disabled { cursor: not-allowed; }
+.scrub:disabled::-webkit-slider-thumb { background: var(--color-rule); transform: none; }
+.status { min-width: 3.5rem; text-align: right; font-size: var(--text-sm); color: var(--color-ink-muted); font-variant-numeric: tabular-nums; }
+
+.chapters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.chapter {
+  display: block;
+  height: 2.75rem;
+  padding: 0.5rem 0 0.375rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  cursor: pointer;
+  opacity: 0.7;
+  transition: opacity var(--dur-short) ease, border-color var(--dur-short) ease;
+}
+.chapter img { display: block; height: 100%; width: auto; mix-blend-mode: multiply; }
+.chapter:hover { opacity: 1; }
+.chapter:active img { transform: translateY(1px); }
+.chapter[aria-current="true"] { opacity: 1; border-bottom-color: var(--color-thread); }
+
+.scrub:focus-visible, .chapter:focus-visible { outline: 1px solid var(--color-ink); outline-offset: 3px; transition: none; }
+
+/* 휴대폰을 세로로 들고 있으면 가로로 돌리도록 */
+.rotate {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: none;
+  place-items: center;
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+.rotate svg { width: 3.5rem; height: 3.5rem; }
+@media (orientation: portrait) and (pointer: coarse) and (max-width: 900px) { .rotate { display: grid; } }
+
+/* 스크립트가 꺼져 있으면 쪽을 세로로 나열 */
+html:not(.js), html:not(.js) body { height: auto; overflow-y: auto; touch-action: auto; }
+html:not(.js) .stage { position: static; }
+html:not(.js) .shift { width: min(92vw, 720px); }
+html:not(.js) .page { position: relative; aspect-ratio: 482 / 340; margin-bottom: 1rem; mix-blend-mode: normal; }
+html:not(.js) .stack .full { visibility: visible; }
+html:not(.js) .handle, html:not(.js) .panel, html:not(.js) .rotate, html:not(.js) .object, html:not(.js) .sh { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .shift, .panel, .handle, .chapter, .sh, .scrub::-webkit-slider-thumb { transition: none; }
+}
+</style>
+</head>
+<body>
+<script>document.documentElement.classList.add("js")</script>
+<div class="table"></div>
+<main class="stage" id="stage">
+  <div class="shift" id="shift" data-closed="front">
+    <div class="sh sh--l" id="shL"></div>
+    <div class="sh sh--r" id="shR"></div>
+    <div class="book" id="book">
+      <!--PAGES-->
+    </div>
+    <div class="object" id="object" role="button" tabindex="0" aria-label="책 펼치기">
+      <canvas class="cast" id="cast"></canvas>
+      <div class="view">
+      <div class="b3" id="b3">
+        <div class="face f-front"><img src="pages/p71.webp" alt=""></div>
+        <div class="face f-back"><img src="pages/p70.webp" alt=""></div>
+        <div class="face f-spine"></div>
+        <div class="face f-fore"></div>
+        <div class="face f-top"></div>
+        <div class="face f-bottom"></div>
+      </div>
+      </div>
+    </div>
+  </div>
+</main>
+<div class="tint tint--screen"></div>
+<div class="tint tint--mult"></div>
+
+<button class="handle handle--top" id="openTop" type="button" aria-label="챕터" aria-controls="panelTop"></button>
+<button class="handle handle--bottom" id="openBottom" type="button" aria-label="쪽 이동" aria-controls="panelBottom"></button>
+<div class="scrim" id="scrim"></div>
+
+<nav class="panel panel--top" id="panelTop" aria-label="챕터">
+  <ol class="chapters" id="chapters"></ol>
+</nav>
+
+<section class="panel panel--bottom" id="panelBottom" aria-label="쪽 이동">
+  <input class="scrub" id="scrub" type="range" min="0" max="1" step="1" value="0" aria-label="펼침면">
+  <span class="status" id="status" aria-live="polite"></span>
+</section>
+
+<div class="rotate" role="img" aria-label="휴대폰을 가로로 돌려 주세요">
+  <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="15" y="6" width="18" height="30" rx="2"/><path d="M36 40c-4 3-10 4-15 2M36 40l-1-5M36 40l-5 1"/></svg>
+</div>
+
+<script src="vendor/page-flip.browser.js"></script>
+<script>
+(() => {
+  const DATA = /*DATA*/null;
+  const TINTS = ["", "sepia", "news", "red", "pink", "green", "blue", "gold", "invert"];
+
+  const root = document.documentElement;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const coarse = matchMedia("(pointer: coarse)").matches;
+  const $ = (id) => document.getElementById(id);
+  const store = { get: (k) => { try { return localStorage.getItem(k); } catch (_) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} } };
+  const shift = $("shift"), bookEl = $("book"), statusEl = $("status"), scrub = $("scrub"), chaptersEl = $("chapters");
+  const shL = $("shL"), shR = $("shR");
+  const pageEls = [...bookEl.querySelectorAll(".page")];
+  const stacks = pageEls.map((el) => el.querySelector(".stack"));
+  const last = pageEls.length - 1;
+
+  /* 일본식 제본(4침안정법)
+     책 크기 482×340pt(약 170×120mm) 기준. 구멍은 책등에서 약 9mm, 위아래 1/8 간격으로 넷.
+     실은 구멍에서 나와 책등을 감싸고 같은 구멍으로 들어가며, 구멍과 구멍 사이를 잇고,
+     양 끝 구멍에서는 머리와 꼬리를 감싼다. */
+  const PW = 482, PH = 340, THICK = 0.035, TP = PW * THICK;
+  const HX = 25, HOLES = [42.5, 127.5, 212.5, 297.5], HR = 1.7;
+  // 빛은 왼쪽 위에 고정: 실 그림자는 오른쪽 아래로 진다
+  const SH = [0.7, 1.0];
+  function seg(x1, y1, x2, y2, cut1, cut2) {
+    // 구멍 쪽 끝은 구멍 반지름만큼 줄여 실이 구멍으로 들어가 보이게
+    const L = Math.hypot(x2 - x1, y2 - y1) || 1, ux = (x2 - x1) / L, uy = (y2 - y1) / L;
+    const a = [x1 + ux * (cut1 ? HR * 0.6 : 0), y1 + uy * (cut1 ? HR * 0.6 : 0)];
+    const b = [x2 - ux * (cut2 ? HR * 0.6 : 0), y2 - uy * (cut2 ? HR * 0.6 : 0)];
+    const d = `M${a[0].toFixed(2)} ${a[1].toFixed(2)}L${b[0].toFixed(2)} ${b[1].toFixed(2)}`;
+    const ds = `M${(a[0] + SH[0]).toFixed(2)} ${(a[1] + SH[1]).toFixed(2)}L${(b[0] + SH[0]).toFixed(2)} ${(b[1] + SH[1]).toFixed(2)}`;
+    const dh = `M${(a[0] - 0.4).toFixed(2)} ${(a[1] - 0.4).toFixed(2)}L${(b[0] - 0.4).toFixed(2)} ${(b[1] - 0.4).toFixed(2)}`;
+    return { sh: ds, body: d, hi: dh };
+  }
+  function stitchSVG(face) {
+    let w = PW, h = PH;
+    const segs = [], holes = [];
+    if (face === "front" || face === "back") {
+      const x = face === "back" ? PW - HX : HX, edge = face === "back" ? PW : 0;
+      const ys = [0, ...HOLES, PH];
+      for (let k = 0; k < ys.length - 1; k++) segs.push(seg(x, ys[k], x, ys[k + 1], k > 0, k < ys.length - 2));
+      HOLES.forEach((y) => { segs.push(seg(edge, y, x, y, false, true)); holes.push([x, y]); });
+    } else if (face === "spine") {
+      w = TP;
+      HOLES.forEach((y) => segs.push(seg(0, y, TP, y, false, false)));
+    } else {
+      h = TP;
+      segs.push(seg(HX, 0, HX, TP, false, false));
+    }
+    const P = (cls, key) => `<path class="${cls}" d="${segs.map((s) => s[key]).join("")}"/>`;
+    return `<svg class="stitch" viewBox="0 0 ${w.toFixed(2)} ${h}" preserveAspectRatio="none" aria-hidden="true">` +
+      holes.map(([x, y]) => `<circle class="dent" cx="${x}" cy="${y}" r="${HR + 1.1}"/><circle class="hole" cx="${x}" cy="${y}" r="${HR}"/>`).join("") +
+      P("t-sh2", "sh") + P("t-sh", "sh") + P("t-edge", "body") + P("t-base", "body") + P("t-twist", "body") + P("t-hi", "hi") +
+      `</svg>`;
+  }
+  pageEls[0].insertAdjacentHTML("beforeend", stitchSVG("front"));
+  pageEls[last].insertAdjacentHTML("beforeend", stitchSVG("back"));
+
+  const flip = new St.PageFlip(bookEl, {
+    width: 482, height: 340,
+    size: "stretch",
+    minWidth: 120, maxWidth: 2000, minHeight: 85, maxHeight: 1500,
+    showCover: true,
+    usePortrait: false,
+    autoSize: true,
+    maxShadowOpacity: 0.5,
+    flippingTime: reduce ? 1 : 850,
+    mobileScrollSupport: false,
+    showPageCorners: !reduce,
+  });
+  flip.loadFromHTML(pageEls);
+
+  const spreadOf = (i) => (i === 0 ? 0 : Math.ceil(i / 2));
+  const leftOf = (i) => (i % 2 ? i : i - 1);
+
+  /* 겹침: 넘어가는 이미지 쪽은 자기 이미지만 들고 움직이며 아래 쪽과 곱해진다.
+     다 넘어가면 같은 결과인 미리 합성된 겹침으로 바뀐다. */
+  let dir = 1;
+  // 넘기기 시작할 때 라이브러리가 쪽 번호를 미리 바꿔 버리므로(뒤로 넘길 때),
+  // 멈춰 있던 펼침면을 기억해 두고 그것을 기준으로 넘어가는 쪽을 정한다.
+  let restIdx = 0;
+  // 앞으로 넘길 때 넘어오는 이미지 장(L+2)은 앞면을 위로 한 채 지금 장 위로 넘어오므로
+  // 자기 이미지만 들고 곱해진다. 뒤로 넘길 때는 지금 장(L)이 글 쪽을 보이며 들리고
+  // 이미지 면은 아래를 향하니, 겹친 채(full) 두면 들린 만큼 아래 장이 드러난다.
+  // 넘어올 장은 아직 숨어 있을 때 미리 준비해 둔다: 넘기기 시작할 때나 모서리에 마우스를
+  // 올릴 때마다 겹침 방식을 바꾸면 사파리가 그 장을 새로 그리느라 깜빡인다.
+  function arm(i) {
+    const t = leftOf(i) + 2;
+    stacks.forEach((st, j) => {
+      if (!st) return;
+      st.classList.toggle("is-turning", j === t);
+      pageEls[j].classList.toggle("is-mult", j === t);
+    });
+  }
+
+  /* 흰 바탕 층: 검게 쌓인 자리에 놓이는 요소는 모양 안쪽에 흰 바탕을 깔아 보이게 한다.
+     넘어오는 장은 통째로 곱해지므로 그 안에는 흰 바탕을 깔 수 없다. 그래서 그 요소만 담은
+     층을 장 바로 위에 따로 두고, 라이브러리가 장에 매기는 위치·접힘(인라인 스타일)을
+     그대로 옮겨 붙여 함께 움직이게 한다. 다 넘어가면 미리 합성된 겹침에 이미 들어 있다. */
+  const lifts = pageEls.map((el) => {
+    if (!el.dataset.lift) return null;
+    const lift = document.createElement("div");
+    lift.className = "lift";
+    lift.setAttribute("aria-hidden", "true");
+    const im = new Image();
+    im.alt = "";
+    im.src = el.dataset.lift;
+    lift.append(im);
+    el.parentNode.append(lift);
+    return lift;
+  });
+  function follow(j) {
+    const el = pageEls[j], lift = lifts[j];
+    const on = stacks[j].classList.contains("is-turning") && flip.getState() !== "read" && el.style.display !== "none";
+    if (!on) { if (lift.style.display !== "none") lift.style.display = "none"; return; }
+    lift.style.cssText = el.style.cssText;
+    lift.style.zIndex = String((parseInt(el.style.zIndex, 10) || 0) + 1);
+  }
+  lifts.forEach((lift, j) => {
+    if (!lift) return;
+    lift.style.display = "none";
+    new MutationObserver(() => follow(j)).observe(pageEls[j], { attributes: true, attributeFilter: ["style", "class"] });
+  });
+  const side = (x) => { const r = bookEl.getBoundingClientRect(); dir = x < r.left + r.width / 2 ? -1 : 1; };
+  bookEl.addEventListener("mousedown", (e) => side(e.clientX), true);
+  bookEl.addEventListener("mousemove", (e) => { if (!e.buttons) side(e.clientX); }, true);
+  bookEl.addEventListener("touchstart", (e) => side(e.touches[0].clientX), { capture: true, passive: true });
+
+  // 앞뒤 펼침면 이미지를 미리 풀어 두어 넘길 때 버벅이지 않게
+  function warm(i) {
+    for (let j = Math.max(0, i - 4); j <= Math.min(last, i + 5); j++) {
+      pageEls[j].querySelectorAll("img").forEach((im) => { if (im.decode) im.decode().catch(() => {}); });
+    }
+  }
+
+  /* 빛: 왼쪽 위 고정 */
+  const SUN = (() => { const v = [-0.45, -0.6, 1.5]; const m = Math.hypot(...v); return v.map((a) => a / m); })();
+  const VIEW = (() => { const v = [0, -0.3, 1]; const m = Math.hypot(...v); return v.map((a) => a / m); })();
+  root.style.setProperty("--cast-x", (-SUN[0] / SUN[2] * 7).toFixed(1) + "px");
+  root.style.setProperty("--cast-y", (-SUN[1] / SUN[2] * 7).toFixed(1) + "px");
+
+  /* 닫힌 책 3D 오브젝트 */
+  const obj = $("object"), b3 = $("b3"), cast = $("cast"), ctx = cast.getContext("2d");
+  const small = document.createElement("canvas"), sctx = small.getContext("2d");
+  const faces = [...b3.querySelectorAll(".face")];
+  faces[0].insertAdjacentHTML("beforeend", stitchSVG("front"));
+  faces[1].insertAdjacentHTML("beforeend", stitchSVG("back"));
+  faces[2].insertAdjacentHTML("beforeend", stitchSVG("spine"));
+  faces[4].insertAdjacentHTML("beforeend", stitchSVG("top"));
+  faces[5].insertAdjacentHTML("beforeend", stitchSVG("bottom"));
+  const NORMALS = [[0, 0, 1], [0, 0, -1], [-1, 0, 0], [1, 0, 0], [0, -1, 0], [0, 1, 0]];
+  const GLOSS = [0.16, 0.16, 0.08, 0.05, 0.05, 0.05]; // 표지 종이는 살짝, 종이 단면은 거의 반사 없음
+  const POSE = { rx: -12, ry: 28 };
+  let W = 1, H = 1, T = 1, dpr = 1, castInk = "#100e0c";
+  // 물리 상태: 각도(도), 각속도(도/초), 손이 끄는 목표 각도
+  let rx = POSE.rx, ry = POSE.ry, vX = 0, vY = 0, tx = 0, ty = 0;
+  let hover = 1;
+  let raf = 0, lastT = 0, tween = null, objOn = false, drag = null, opening = false;
+
+  function sizeObject() {
+    W = obj.clientWidth; H = obj.clientHeight; T = Math.max(6, W * THICK);
+    obj.style.setProperty("--w", W + "px");
+    obj.style.setProperty("--h", H + "px");
+    obj.style.setProperty("--t", T + "px");
+    dpr = Math.min(2, devicePixelRatio || 1);
+    cast.width = Math.round(W * 2.2 * dpr);
+    cast.height = Math.round(H * 2.2 * dpr);
+    castInk = getComputedStyle(root).getPropertyValue("--color-cast-ink").trim() || castInk;
+    if (objOn) render();
+  }
+  new ResizeObserver(sizeObject).observe(obj);
+
+  // CSS와 같은 순서: rotateY 다음 rotateX
+  function rot(x, y, z, cx, sx, cy, sy) {
+    const x1 = x * cy + z * sy, z1 = -x * sy + z * cy;
+    return [x1, y * cx - z1 * sx, y * sx + z1 * cx];
+  }
+
+  /* 그림자: 빛 방향으로 책의 여덟 꼭짓점을 책상 면에 투영한다.
+     책상에서 멀수록 반그림자가 넓어져 흐려진다. */
+  function drawCast(cx, sx, cy, sy) {
+    // 책상은 책의 가장 낮은 모서리 바로 아래: 책상에 놓일 때(hover 0)는 그림자가 붙어 또렷하고,
+    // 들어 올릴수록(hover 1) 빛 반대쪽으로 멀어지며 흐려진다
+    const corners = [];
+    for (const a of [-1, 1]) for (const b of [-1, 1]) for (const c of [-1, 1]) corners.push(rot(a * W / 2, b * H / 2, c * T / 2, cx, sx, cy, sy));
+    const zT = Math.min(...corners.map((q) => q[2])) - (1 + hover * W * 0.16), d = 2200;
+    const ox = 0, oy = -0.8 * H, s = d / (d - zT);
+    const pts = [];
+    let hsum = 0;
+    for (const p of corners) {
+      const h = p[2] - zT;
+      hsum += h;
+      const qx = p[0] - SUN[0] * h / SUN[2], qy = p[1] - SUN[1] * h / SUN[2];
+      pts.push([ox + (qx - ox) * s, oy + (qy - oy) * s]);
+    }
+    pts.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+    const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+    const lo = [], hi = [];
+    for (const p of pts) { while (lo.length > 1 && cross(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+    for (const p of pts.slice().reverse()) { while (hi.length > 1 && cross(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+    const hull = lo.slice(0, -1).concat(hi.slice(0, -1));
+    const blur = (2 + (hsum / 8) * 0.1) * dpr;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, cast.width, cast.height);
+    // 사파리는 캔버스 filter가 없고 큰 shadowOffset에서 화면을 잘못 칠한다.
+    // 작은 캔버스에 그린 뒤 부드럽게 늘려 흐린다: 어느 브라우저에서나 같다.
+    const k = Math.max(2, Math.min(24, Math.round(blur / 1.4)));
+    const sw = Math.ceil(cast.width / k), shh = Math.ceil(cast.height / k);
+    if (small.width !== sw || small.height !== shh) { small.width = sw; small.height = shh; }
+    sctx.setTransform(1, 0, 0, 1, 0, 0);
+    sctx.clearRect(0, 0, sw, shh);
+    sctx.setTransform(dpr / k, 0, 0, dpr / k, sw / 2, shh / 2);
+    sctx.fillStyle = castInk;
+    sctx.beginPath();
+    hull.forEach(([x, y], j) => (j ? sctx.lineTo(x, y) : sctx.moveTo(x, y)));
+    sctx.closePath();
+    sctx.fill();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = 0.32;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(small, 0, 0, sw * k, shh * k);
+  }
+
+  function render() {
+    b3.style.transform = `rotateX(${rx.toFixed(3)}deg) rotateY(${ry.toFixed(3)}deg)`;
+    const ax = rx * Math.PI / 180, ay = ry * Math.PI / 180;
+    const cx = Math.cos(ax), sx = Math.sin(ax), cy = Math.cos(ay), sy = Math.sin(ay);
+    // 사파리는 면 안쪽 층(음영·실)에 backface-visibility를 적용하지 않아 뒷면이 비친다.
+    // 카메라 위치에서 각 면이 보이는지 직접 계산해 숨긴다.
+    const cam = [0, -0.8 * H, 2200], half = [T / 2, T / 2, W / 2, W / 2, H / 2, H / 2];
+    NORMALS.forEach(([x, y, z], k) => {
+      const n = rot(x, y, z, cx, sx, cy, sy);
+      const fc = [n[0] * half[k], n[1] * half[k], n[2] * half[k]];
+      const facing = n[0] * (cam[0] - fc[0]) + n[1] * (cam[1] - fc[1]) + n[2] * (cam[2] - fc[2]) > 0;
+      faces[k].style.visibility = facing ? "visible" : "hidden";
+      const nl = n[0] * SUN[0] + n[1] * SUN[1] + n[2] * SUN[2];
+      // 람베르트 음영 + 종이 광택(반사광)
+      const r = [2 * nl * n[0] - SUN[0], 2 * nl * n[1] - SUN[1], 2 * nl * n[2] - SUN[2]];
+      const rv = Math.max(0, r[0] * VIEW[0] + r[1] * VIEW[1] + r[2] * VIEW[2]);
+      faces[k].style.setProperty("--shade", ((1 - Math.max(0, nl)) * 0.34).toFixed(3));
+      faces[k].style.setProperty("--spec", (nl > 0 ? Math.pow(rv, 18) * GLOSS[k] * 4 : 0).toFixed(3));
+    });
+    drawCast(cx, sx, cy, sy);
+  }
+
+  /* 물리: 손으로 잡는 동안은 무게가 있는 물체처럼 손을 살짝 늦게 따라오고,
+     놓으면 관성으로 돌다가 마찰로 느려지며, 뒤집힌 채로 멈추지 않고 바로 선다. */
+  const restX = () => POSE.rx + 360 * Math.round((rx - POSE.rx) / 360);
+  function step(t) {
+    raf = 0;
+    const dt = Math.min(0.032, Math.max(0.001, (t - (lastT || t)) / 1000));
+    lastT = t;
+    if (tween) {
+      const p = Math.min(1, (t - tween.t0) / tween.dur), e = 1 - Math.pow(1 - p, 3);
+      rx = tween.rx0 + (tween.rx1 - tween.rx0) * e;
+      ry = tween.ry0 + (tween.ry1 - tween.ry0) * e;
+      if (tween.h1 !== undefined) hover = tween.h0 + (tween.h1 - tween.h0) * e;
+      render();
+      if (p < 1) { raf = requestAnimationFrame(step); return; }
+      const done = tween.done; tween = null; vX = vY = 0; lastT = 0;
+      if (done) done();
+      return;
+    }
+    if (drag) {
+      const k = 260, c = 2 * Math.sqrt(k);
+      vX += (k * (tx - rx) - c * vX) * dt;
+      vY += (k * (ty - ry) - c * vY) * dt;
+    } else {
+      const f = Math.exp(-1.5 * dt);
+      vX *= f; vY *= f;
+      const k = 22, c = 2 * Math.sqrt(k) * 0.85;
+      vX += (k * (restX() - rx) - c * vX) * dt * Math.min(1, 160 / (Math.abs(vY) + 1));
+    }
+    rx += vX * dt;
+    ry += vY * dt;
+    render();
+    const still = !drag && Math.abs(vX) < 0.3 && Math.abs(vY) < 0.3 && Math.abs(restX() - rx) < 0.05;
+    if (!still) raf = requestAnimationFrame(step); else lastT = 0;
+  }
+  const kick = () => { if (!raf) raf = requestAnimationFrame(step); };
+  function tweenTo(rx1, ry1, dur, done, h1) {
+    vX = vY = 0;
+    if (reduce) { rx = rx1; ry = ry1; if (h1 !== undefined) hover = h1; render(); if (done) done(); return; }
+    tween = { rx0: rx, ry0: ry, rx1, ry1, h0: hover, h1, t0: performance.now(), dur, done };
+    kick();
+  }
+  function showObject(atBack) {
+    if (objOn) return;
+    objOn = true;
+    root.classList.add("has-object");
+    sizeObject();
+    const face = atBack ? 180 : 0;
+    rx = 0; ry = face; hover = 0; render();
+    // 책상에 놓인 평면 책에서 들어 올리듯: 그림자가 붙은 채 시작해 멀어진다
+    tweenTo(POSE.rx, face + POSE.ry, 900, null, 1);
+  }
+  function hideObject() {
+    if (!objOn) return;
+    objOn = false; tween = null; vX = vY = 0; drag = null;
+    root.classList.remove("has-object");
+  }
+  function openBook(toFront) {
+    if (!objOn || opening) return;
+    opening = true;
+    // 끝까지 본 뒤 책을 누르면: 공중에서 반 바퀴 돌려 앞표지를 위로 하고 첫 장부터 펼친다
+    if (toFront && flip.getCurrentPageIndex() >= last) {
+      rx -= 360 * Math.round((rx - POSE.rx) / 360);
+      const ry1 = 360 * Math.round((ry - 180) / 360) + 360 + POSE.ry;
+      tweenTo(POSE.rx, ry1, 760, () => {
+        ry -= 360 * Math.round((ry - POSE.ry) / 360);
+        // 닫힌 책은 앞/뒤에 따라 놓이는 칸이 달라 미끄러져 옮겨지는데, 여기서는 화면상 같은 자리이므로 바로 바꾼다
+        shift.style.transition = "none";
+        go(0);
+        void shift.offsetWidth;
+        requestAnimationFrame(() => { shift.style.transition = ""; });
+        opening = false;
+        openBook();
+      }, 1);
+      return;
+    }
+    const atBack = flip.getCurrentPageIndex() >= last;
+    const base = atBack ? 180 : 0;
+    const rx0 = 360 * Math.round(rx / 360);
+    rx -= rx0;
+    tweenTo(0, base + 360 * Math.round((ry - base) / 360), 560, () => {
+      // 내려놓은 책의 그림자를 끊김 없이 평면 책의 그림자로 넘긴다
+      (atBack ? shL : shR).classList.add("is-on", "is-now");
+      hideObject();
+      requestAnimationFrame(() => requestAnimationFrame(() => (atBack ? shL : shR).classList.remove("is-now")));
+      opening = false;
+      if (atBack) { dir = -1; flip.flipPrev(); } else { dir = 1; flip.flipNext(); }
+    }, 0);
+  }
+  const turnNext = () => { if (objOn) { if (flip.getCurrentPageIndex() === 0) openBook(); } else { dir = 1; flip.flipNext(); } };
+  const turnPrev = () => { if (objOn) { if (flip.getCurrentPageIndex() >= last) openBook(); } else { dir = -1; flip.flipPrev(); } };
+
+  obj.addEventListener("pointerdown", (e) => {
+    if (opening) return;
+    e.preventDefault();
+    obj.setPointerCapture(e.pointerId);
+    tween = null;
+    tx = rx; ty = ry;
+    drag = { x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, moved: false };
+    obj.classList.add("is-dragging");
+    kick();
+  });
+  obj.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.lx, dy = e.clientY - drag.ly;
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6) drag.moved = true;
+    // 위아래로 뒤집힌 상태에서는 좌우로 끄는 방향이 반대로 느껴지므로 보정
+    const flipped = Math.cos(rx * Math.PI / 180) < 0 ? -1 : 1;
+    ty += dx * 0.5 * flipped;
+    tx -= dy * 0.4;
+    drag.lx = e.clientX; drag.ly = e.clientY;
+    kick();
+  });
+  const endDrag = () => {
+    if (!drag) return;
+    const moved = drag.moved;
+    drag = null;
+    obj.classList.remove("is-dragging");
+    if (!moved) { vX = vY = 0; openBook(true); return; }
+    if (reduce) { vX = vY = 0; }
+    kick();
+  };
+  obj.addEventListener("pointerup", endDrag);
+  obj.addEventListener("pointercancel", endDrag);
+  obj.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); openBook(true); } });
+  root.style.setProperty("--sheen-angle", (Math.atan2(0.45, -0.6) * 180 / Math.PI).toFixed(0) + "deg");
+
+  /* 쪽 이동 */
+  const go = (i) => { flip.turnToPage(i); restIdx = flip.getCurrentPageIndex(); arm(restIdx); sync(restIdx); };
+  scrub.max = String(DATA.spreads.length - 1);
+  scrub.addEventListener("input", () => go(DATA.spreads[+scrub.value].first));
+
+  /* 챕터 */
+  const chapterBtns = DATA.chapters.map((c) => {
+    const li = document.createElement("li");
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chapter";
+    b.innerHTML = `<img src="${c.src}" alt="${c.name}">`;
+    b.addEventListener("click", () => { go(c.index); setPanel(null); });
+    li.append(b);
+    chaptersEl.append(li);
+    return b;
+  });
+
+  function sync(i) {
+    const k = spreadOf(i);
+    const closed = i === 0 ? "front" : i >= last ? "back" : "";
+    shift.dataset.closed = closed;
+    if (closed) showObject(i >= last); else hideObject();
+    for (const el of [shL, shR]) { el.classList.remove("is-now"); el.classList.add("is-landed"); }
+    bookEl.classList.remove("is-cover-turn");
+    shL.classList.toggle("is-on", i > 0 && !closed);
+    shR.classList.toggle("is-on", i < last && !closed);
+    statusEl.textContent = DATA.spreads[k].label;
+    scrub.value = String(k);
+    const page = Math.max(0, ...[i, i + 1].map((x) => +(pageEls[x] && pageEls[x].dataset.page) || 0));
+    let cur = -1;
+    DATA.chapters.forEach((c, j) => { if (page >= c.page) cur = j; });
+    chapterBtns.forEach((b, j) => b.setAttribute("aria-current", String(j === cur)));
+    warm(i);
+  }
+
+  /* 표지가 넘어갈 때 책상 그림자: 남아 있는 책장 더미 쪽은 그대로, 표지가 내려앉는 쪽은 서서히,
+     표지가 들려 떠나는 쪽은 바로 옅어진다 */
+  function coverShadows() {
+    const k = restIdx;
+    const cover = k === 0 || k >= last || (k <= 2 && dir < 0) || (k >= last - 2 && dir > 0);
+    bookEl.classList.toggle("is-cover-turn", cover);
+    const set = (el, on, how) => { el.classList.remove("is-landed", "is-now"); if (how) el.classList.add(how); el.classList.toggle("is-on", on); };
+    if (k === 0) { set(shR, true); set(shL, false, "is-now"); }
+    else if (k >= last) { set(shL, true); set(shR, false, "is-now"); }
+    else if (k <= 2 && dir < 0) { set(shR, true); set(shL, false, "is-now"); }
+    else if (k >= last - 2 && dir > 0) { set(shL, true); set(shR, false, "is-now"); }
+  }
+  flip.on("flip", (e) => sync(e.data));
+  flip.on("changeState", (e) => {
+    const i = flip.getCurrentPageIndex();
+    if (e.data === "flipping" || e.data === "user_fold") coverShadows();
+    if (e.data === "flipping" || e.data === "user_fold" || e.data === "fold_corner") {
+      if (e.data !== "fold_corner" && (i === 0 || i >= last)) { hideObject(); shift.dataset.closed = ""; }
+    } else if (e.data === "read") { lifts.forEach((l) => l && (l.style.display = "none")); restIdx = i; arm(i); sync(i); }
+  });
+
+  /* 패널: 위 = 챕터, 아래 = 쪽 이동 */
+  function setPanel(which) { if (which) root.dataset.panel = which; else delete root.dataset.panel; }
+  const toggle = (which) => setPanel(root.dataset.panel === which ? null : which);
+  $("openTop").addEventListener("click", () => toggle("top"));
+  $("openBottom").addEventListener("click", () => toggle("bottom"));
+  $("scrim").addEventListener("click", () => setPanel(null));
+
+  /* 색 */
+  let tint = Math.max(0, TINTS.indexOf(store.get("tami-tint") || ""));
+  function setTint(k) {
+    tint = (k + TINTS.length) % TINTS.length;
+    if (TINTS[tint]) root.dataset.tint = TINTS[tint]; else delete root.dataset.tint;
+    store.set("tami-tint", TINTS[tint]);
+  }
+  setTint(tint);
+
+  /* 전체 화면 (휴대폰은 가로로 고정 시도) */
+  async function enterFull() {
+    try {
+      // 아이패드 사파리는 webkit 접두어만 있고, 아이폰 사파리는 전체 화면 API가 없다
+      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+        if (root.requestFullscreen) await root.requestFullscreen({ navigationUI: "hide" });
+        else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen();
+      }
+      if (screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape");
+    } catch (_) {}
+  }
+  if (coarse) window.addEventListener("touchend", enterFull, { once: true });
+
+  /* 손가락·마우스
+     위 가장자리에서 아래로 = 챕터, 아래 가장자리에서 위로 = 쪽 이동,
+     좌우로 = 넘기기, 두 손가락으로 좌우 = 색(컴퓨터는 책 밖 회색을 두 번 누르기) */
+  const EDGE_Y = () => Math.max(44, innerHeight * 0.1);
+  let g = null;
+  // 휴대폰에서는 책 위의 손가락도 여기서 받는다: 라이브러리의 손가락 끌기는
+  // 닿은 쪽 장을 잡아 엉뚱한 방향으로 넘기므로, 좌우로 민 방향대로만 넘긴다.
+  function startGesture(x, y, target, e, touch) {
+    g = null;
+    // 가장자리 손잡이 위에서 시작해도 끌어서 열 수 있게(손잡이는 화면 가운데 가장자리에 있다)
+    if (target.closest(".panel, .rotate, .scrim, .object")) return;
+    const kind = y < EDGE_Y() ? "top" : y > innerHeight - EDGE_Y() ? "bottom"
+      : !bookEl.contains(target) ? "table" : touch ? "book" : null;
+    if (!kind) return;
+    g = { kind, x, y };
+    e.stopPropagation();
+  }
+  function endGesture(x, y) {
+    if (!g) return;
+    const dx = x - g.x, dy = y - g.y, horiz = Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.2;
+    if (g.kind === "top" && dy > 30 && dy > Math.abs(dx)) setPanel("top");
+    else if (g.kind === "bottom" && dy < -30 && -dy > Math.abs(dx)) setPanel("bottom");
+    else if (horiz) { if (dx < 0) turnNext(); else turnPrev(); }
+    g = null;
+  }
+
+  /* 휴대폰 책장 잡기: 손가락이 움직인 방향으로 장을 고른다.
+     왼쪽으로 밀면 오른쪽 장의 가장자리를, 오른쪽으로 밀면 왼쪽 장의 가장자리를 잡고
+     손가락을 따라 반쯤 넘긴 채로 들고 있을 수 있다. 놓으면 가운데를 넘었거나
+     빠르게 튕긴 경우 넘어가고, 아니면 제자리로 돌아간다. */
+  const blockEl = () => bookEl.querySelector(".stf__block");
+  let hold = null;
+  function holdMove(x, y) {
+    const r = blockEl().getBoundingClientRect();
+    const dx = x - g.x, dy = y - g.y;
+    if (!hold) {
+      if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy)) return;
+      if (flip.getState() !== "read") return;
+      const fwd = dx < 0;
+      const k = flip.getCurrentPageIndex();
+      if (fwd ? k >= last : k <= 0) { g.kind = "book-end"; return; }
+      const b = flip.getRender().getRect();
+      const ay = Math.min(b.top + b.height - 2, Math.max(b.top + 2, g.y - r.top));
+      hold = { fwd, b, ax: fwd ? b.left + b.width - 2 : b.left + 2, ay, t0: performance.now(), lx: x, lt: performance.now(), v: 0 };
+      dir = fwd ? 1 : -1;
+      flip.startUserTouch({ x: hold.ax, y: ay });
+    }
+    const now = performance.now();
+    hold.v = 0.7 * hold.v + 0.3 * ((x - hold.lx) / Math.max(1, now - hold.lt));
+    hold.lx = x; hold.lt = now;
+    // 손가락 이동의 1.3배로 장 끝이 움직인다: 한 장 너비를 다 끌지 않아도 넘길 수 있게
+    const b = hold.b;
+    hold.px = Math.min(b.left + b.width - 1, Math.max(b.left + 1, hold.ax + dx * 1.3));
+    hold.py = Math.min(b.top + b.height - 1, Math.max(b.top + 1, hold.ay + dy * 0.5));
+    flip.userMove({ x: hold.px, y: hold.py }, true);
+  }
+  function holdEnd() {
+    const h = hold; hold = null;
+    const b = h.b;
+    // 멈춰 들고 있다가 뗀 것은 튕긴 것이 아니다: 마지막 움직임 뒤 80ms가 지났으면 속도 0
+    if (performance.now() - h.lt > 80) h.v = 0;
+    const flick = h.fwd ? h.v < -0.2 : h.v > 0.2;
+    if (!flick) { flip.userStop({ x: h.px, y: h.py }); return; }
+    // 튕긴 경우: 장 끝을 책 가운데 너머로 빠르게 옮긴 뒤 놓아서 끝까지 넘어가게
+    const tx = b.left + b.width * (h.fwd ? 0.4 : 0.6), x0 = h.px, t0 = performance.now();
+    const go = (t) => {
+      const q = Math.min(1, (t - t0) / 90);
+      const x = h.fwd ? Math.min(x0, x0 + (tx - x0) * q) : Math.max(x0, x0 + (tx - x0) * q);
+      flip.userMove({ x, y: h.py }, true);
+      if (q < 1) requestAnimationFrame(go); else flip.userStop({ x, y: h.py });
+    };
+    requestAnimationFrame(go);
+  }
+  /* 두 손가락으로 좌우로 밀면 색이 바뀐다. 한 손가락으로 잡고 있던 책장이나 책은 놓는다.
+     손가락이 모두 떨어질 때까지는 다른 동작으로 치지 않는다. */
+  let two = null;
+  const mid = (ts) => [(ts[0].clientX + ts[1].clientX) / 2, (ts[0].clientY + ts[1].clientY) / 2];
+  function dropHold() {
+    if (!hold) return;
+    const h = hold; hold = null;
+    flip.userMove({ x: h.ax, y: h.ay }, true);
+    flip.userStop({ x: h.ax, y: h.ay });
+  }
+  window.addEventListener("touchstart", (e) => {
+    if (e.touches.length >= 2) {
+      if (!two && !e.target.closest(".panel")) {
+        const [x, y] = mid(e.touches);
+        two = { x, y, lx: x, ly: y, done: false };
+        dropHold(); g = null;
+        if (drag) { drag = null; obj.classList.remove("is-dragging"); kick(); }
+      }
+      if (two) e.stopPropagation();
+      return;
+    }
+    if (two) { e.stopPropagation(); return; }
+    const t = e.touches[0];
+    startGesture(t.clientX, t.clientY, e.target, e, true);
+  }, { capture: true, passive: true });
+  window.addEventListener("touchmove", (e) => {
+    if (two) {
+      e.stopPropagation();
+      if (e.touches.length >= 2 && !two.done) [two.lx, two.ly] = mid(e.touches);
+      return;
+    }
+    if (!g || g.kind !== "book") return;
+    e.stopPropagation();
+    const t = e.touches[0];
+    holdMove(t.clientX, t.clientY);
+  }, { capture: true, passive: true });
+  window.addEventListener("touchend", (e) => {
+    if (two) {
+      e.stopPropagation();
+      if (!two.done) {
+        two.done = true;
+        const dx = two.lx - two.x, dy = two.ly - two.y;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) setTint(tint + (dx > 0 ? 1 : -1));
+      }
+      if (e.touches.length === 0) two = null;
+      return;
+    }
+    if (g && (g.kind === "book" || g.kind === "book-end")) {
+      e.stopPropagation();
+      if (hold) { holdEnd(); g = null; return; }
+      g = null; return;
+    }
+    const t = e.changedTouches[0]; endGesture(t.clientX, t.clientY);
+  }, { capture: true });
+  window.addEventListener("touchcancel", (e) => { if (hold) holdEnd(); g = null; if (e.touches.length === 0) two = null; }, { capture: true });
+  // 사파리: 두 손가락 동작이 화면 확대로 새지 않게
+  document.addEventListener("gesturestart", (e) => e.preventDefault());
+  // 컴퓨터: 책 밖 회색 부분을 두 번 누르면 색이 바뀐다
+  window.addEventListener("dblclick", (e) => {
+    if (e.target.closest(".book, .object, .panel, .handle, .scrim, .rotate")) return;
+    setTint(tint + 1);
+  });
+  window.addEventListener("mousedown", (e) => startGesture(e.clientX, e.clientY, e.target, e), { capture: true });
+  window.addEventListener("mouseup", (e) => endGesture(e.clientX, e.clientY), { capture: true });
+
+  /* 스크롤: 아래로 = 쪽 이동(아래), 위로 = 챕터(위), 옆으로 = 책장 넘기기 */
+  let wy = 0, wx = 0, wheelLock = 0, wheelReset, turnHold = false, holdTimer;
+  window.addEventListener("wheel", (e) => {
+    if (e.target.closest(".panel")) return;
+    e.preventDefault();
+    const now = performance.now();
+    // 트랙패드 관성으로 계속 들어오는 스크롤은 한 번의 넘김으로 친다: 멈출 때까지 무시
+    if (turnHold) { clearTimeout(holdTimer); holdTimer = setTimeout(() => { turnHold = false; }, 220); return; }
+    if (now < wheelLock) return;
+    wy += e.deltaY; wx += e.deltaX;
+    clearTimeout(wheelReset);
+    wheelReset = setTimeout(() => { wy = 0; wx = 0; }, 180);
+    const lock = () => { wy = 0; wx = 0; wheelLock = now + 650; };
+    if (Math.abs(wx) > 90 && Math.abs(wx) > Math.abs(wy)) { if (wx > 0) turnNext(); else turnPrev(); lock(); turnHold = true; holdTimer = setTimeout(() => { turnHold = false; }, 220); }
+    else if (wy > 50) { setPanel(root.dataset.panel === "top" ? null : "bottom"); lock(); }
+    else if (wy < -50) { setPanel(root.dataset.panel === "bottom" ? null : "top"); lock(); }
+  }, { passive: false });
+
+  /* 키보드 */
+  document.addEventListener("keydown", (e) => {
+    if (e.target === scrub) return;
+    const k = e.key;
+    if (k === "Escape") setPanel(null);
+    else if (k === "ArrowRight" || k === "PageDown" || k === " ") { e.preventDefault(); turnNext(); }
+    else if (k === "ArrowLeft" || k === "PageUp") { e.preventDefault(); turnPrev(); }
+    else if (k === "ArrowDown") { e.preventDefault(); setPanel(root.dataset.panel === "top" ? null : "bottom"); }
+    else if (k === "ArrowUp") { e.preventDefault(); setPanel(root.dataset.panel === "bottom" ? null : "top"); }
+    else if (k === "Home") go(0);
+    else if (k === "End") go(last);
+    else if (k === "c" || k === "C") setTint(tint + (e.shiftKey ? -1 : 1));
+  });
+
+  arm(0);
+  sync(0);
+})();
+</script>
+</body>
+</html>
