@@ -140,6 +140,7 @@ def composite(n):
 
 build_stack()
 
+EAGER_FIRST = 6
 pages = []
 for i, ((kind, srcs), label) in enumerate(zip(leaves, labels)):
     n = nums[i]
@@ -153,6 +154,10 @@ for i, ((kind, srcs), label) in enumerate(zip(leaves, labels)):
                  "</div>")
     else:
         inner = img(srcs[0])
+    # 처음 보이는 앞쪽 몇 장과 뒤표지 말고는 미뤄 읽는다: 새로고침을 연달아 눌러도 백여 장의 큰 이미지를
+    # 매번 한꺼번에 읽다가 사파리가 메모리 부족으로 페이지를 멈추지 않게. 넘길 장은 스크립트가 미리 깨운다.
+    if EAGER_FIRST <= i < len(leaves) - 2:
+        inner = inner.replace("<img ", '<img loading="lazy" ')
     pages.append(page(inner, label, hard=i in hard, n=n, lift=LIFT.get(n)))
 
 # 펼침면 목록 (가로 펼침: 0 = 앞표지, s = 책장 2s-1과 2s, 마지막 = 뒤표지)

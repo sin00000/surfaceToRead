@@ -38,13 +38,15 @@
   --color-spec: rgb(255 253 248 / 0.9);
   --color-face-shade: #141210;
 
-  /* 필터: 회색조로 바꾼 뒤 어두운 쪽은 잉크색(screen), 밝은 쪽은 종이색(multiply)으로 */
-  --ink-news: #222224;   --paper-news: #e8e3d6;
-  --ink-red: #cc2926;    --paper-red: #f6efe6;
-  --ink-pink: #ff48b0;   --paper-pink: #f6efe6;
-  --ink-green: #00a95c;  --paper-green: #f6efe6;
-  --ink-blue: #1c4f8c;   --paper-blue: #f0f5f8;
-  --ink-gold: #121212;   --paper-gold: #cca861;
+  /* 필터: 「읽기 위한 표면」 영상의 글리치 색. 회색조로 바꾼 뒤 어두운 쪽은 잉크색(screen),
+     밝은 쪽은 종이색(multiply)으로 칠하고, 필요하면 색 층(fx)을 하나 더 얹는다 */
+  --glitch-violet: #4a1070;   --glitch-mint: #e2fbef;
+  --glitch-blue: #2b2be6;     --glitch-pale: #e3ecf2;
+  --glitch-blood: #e8001c;    --glitch-flesh: #fff3f1;
+  --glitch-red: #9b2a22;      --glitch-cyan: #3fb8dc;
+  --glitch-magenta: #c032d2;  --glitch-purple: #6c2cc0;
+  --glitch-olive: #7d9334;    --glitch-grey: #8b9099;
+  --glitch-white: #ffffff;
 
   --font-ui: "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", system-ui, sans-serif;
   --text-sm: 0.8125rem;
@@ -58,20 +60,67 @@
   --tint-filter: none;
   --tint-screen: transparent;
   --tint-mult: transparent;
+  --tint-fx: none;
+  --tint-fx-blend: normal;
+  --tint-fx2: none;
+  --tint-fx2-blend: normal;
   /* 빛 방향(스크립트가 갱신) */
   --cast-x: 6px;
   --cast-y: 9px;
   --sheen-angle: 145deg;
 }
 
-[data-tint="sepia"]  { --tint-filter: sepia(0.6) contrast(0.96); }
-[data-tint="news"]   { --tint-filter: grayscale(1) contrast(1.1); --tint-screen: var(--ink-news);  --tint-mult: var(--paper-news); }
-[data-tint="red"]    { --tint-filter: grayscale(1);              --tint-screen: var(--ink-red);   --tint-mult: var(--paper-red); }
-[data-tint="pink"]   { --tint-filter: grayscale(1);              --tint-screen: var(--ink-pink);  --tint-mult: var(--paper-pink); }
-[data-tint="green"]  { --tint-filter: grayscale(1);              --tint-screen: var(--ink-green); --tint-mult: var(--paper-green); }
-[data-tint="blue"]   { --shadow-filter: grayscale(1); --tint-filter: grayscale(1) invert(1);    --tint-screen: var(--ink-blue);  --tint-mult: var(--paper-blue); }
-[data-tint="gold"]   { --shadow-filter: grayscale(1); --tint-filter: grayscale(1) invert(1);    --tint-screen: var(--ink-gold);  --tint-mult: var(--paper-gold); }
+/* 보라 번짐 */
+[data-tint="violet"] { --tint-filter: grayscale(1); --tint-screen: var(--glitch-violet); --tint-mult: var(--glitch-mint); }
+/* 파란 입 */
+[data-tint="blue"]   { --tint-filter: grayscale(1); --tint-screen: var(--glitch-blue); --tint-mult: var(--glitch-pale); }
+/* 핏빛: 쨍한 빨강 한 색으로 찍은 듯 */
+[data-tint="blood"]  { --tint-filter: grayscale(1); --tint-screen: var(--glitch-blood); --tint-mult: var(--glitch-flesh); }
+/* 갈라진 얼굴: 왼쪽 쪽의 한가운데(얼굴이 놓이는 자리)를 기준으로 오른편만 뒤집고, 왼편은 붉게 오른편은 푸르게 */
+[data-tint="split"]  {
+  --tint-filter: grayscale(1);
+  --tint-fx: linear-gradient(90deg, transparent 29%, var(--glitch-white) 29%);
+  --tint-fx-blend: difference;
+  --tint-fx2: linear-gradient(90deg, var(--glitch-red) 29%, var(--glitch-cyan) 29%);
+  --tint-fx2-blend: color;
+}
+/* 색 블록: 모자이크 문법. 화면을 16 x 10 격자로 나눠, 칸에 꼭 맞는 색 칸이 가로로 이어지거나 계단처럼 엇갈린다.
+   스크립트가 돌면 칸 덩어리가 계속 자리를 옮긴다(아래 값은 스크립트가 없을 때의 멈춘 한 장면) */
+[data-tint="blocks"] {
+  --tint-filter: grayscale(1);
+  --tint-fx2:
+    linear-gradient(var(--glitch-magenta), var(--glitch-magenta)) calc(100vw / 16 * 0) calc(100vh / 10 * 1) / calc(100vw / 16 + 1px) calc(100vh / 10 + 1px) no-repeat,
+    linear-gradient(var(--glitch-magenta), var(--glitch-magenta)) calc(100vw / 16 * 1) calc(100vh / 10 * 1) / calc(100vw / 16 + 1px) calc(100vh / 10 + 1px) no-repeat,
+    linear-gradient(var(--glitch-magenta), var(--glitch-magenta)) calc(100vw / 16 * 2) calc(100vh / 10 * 1) / calc(100vw / 16 + 1px) calc(100vh / 10 + 1px) no-repeat,
+    linear-gradient(var(--glitch-magenta), var(--glitch-magenta)) calc(100vw / 16 * 3) calc(100vh / 10 * 2) / calc(100vw / 16 + 1px) calc(100vh / 10 + 1px) no-repeat,
+    linear-gradient(var(--glitch-magenta), var(--glitch-magenta)) calc(100vw / 16 * 4) calc(100vh / 10 * 2) / calc(100vw / 16 + 1px) calc(100vh / 10 + 1px) no-repeat,
+    linear-gradient(var(--glitch-purple), var(--glitch-purple)) calc(100vw / 16 * 0) calc(100vh / 10 * 4) / calc(100vw / 16 + 1px) calc(100vh / 10 + 1px) no-repeat,
+    linear-gradient(var(--glitch-purple), var(--glitch-purple)) calc(100vw / 16 * 1) calc(100vh / 10 * 4) / calc(100vw / 16 + 1px) calc(100vh / 10 + 1px) no-repeat,
+    linear-gradient(var(--glitch-purple), var(--glitch-purple)) calc(100vw / 16 * 1) calc(100vh / 10 * 5) / calc(100vw / 16 + 1px) calc(100vh / 10 + 1px) no-repeat,
+    linear-gradient(var(--glitch-grey), var(--glitch-grey)) calc(100vw / 16 * 3) calc(100vh / 10 * 4) / calc(100vw / 16 + 1px) calc(100vh / 10 + 1px) no-repeat,
+    linear-gradient(var(--glitch-grey), var(--glitch-grey)) calc(100vw / 16 * 3) calc(100vh / 10 * 5) / calc(100vw / 16 + 1px) calc(100vh / 10 + 1px) no-repeat,
+    linear-gradient(var(--glitch-purple), var(--glitch-purple)) calc(100vw / 16 * 6) calc(100vh / 10 * 5) / calc(100vw / 16 + 1px) calc(100vh / 10 + 1px) no-repeat,
+    linear-gradient(var(--glitch-purple), var(--glitch-purple)) calc(100vw / 16 * 7) calc(100vh / 10 * 5) / calc(100vw / 16 + 1px) calc(100vh / 10 + 1px) no-repeat,
+    linear-gradient(var(--glitch-olive), var(--glitch-olive)) calc(100vw / 16 * 13) calc(100vh / 10 * 3) / calc(100vw / 16 + 1px) calc(100vh / 10 + 1px) no-repeat,
+    linear-gradient(var(--glitch-olive), var(--glitch-olive)) calc(100vw / 16 * 14) calc(100vh / 10 * 3) / calc(100vw / 16 + 1px) calc(100vh / 10 + 1px) no-repeat,
+    linear-gradient(var(--glitch-olive), var(--glitch-olive)) calc(100vw / 16 * 15) calc(100vh / 10 * 3) / calc(100vw / 16 + 1px) calc(100vh / 10 + 1px) no-repeat,
+    linear-gradient(var(--glitch-magenta), var(--glitch-magenta)) calc(100vw / 16 * 12) calc(100vh / 10 * 6) / calc(100vw / 16 + 1px) calc(100vh / 10 + 1px) no-repeat,
+    linear-gradient(var(--glitch-magenta), var(--glitch-magenta)) calc(100vw / 16 * 13) calc(100vh / 10 * 6) / calc(100vw / 16 + 1px) calc(100vh / 10 + 1px) no-repeat,
+    linear-gradient(var(--glitch-olive), var(--glitch-olive)) calc(100vw / 16 * 14) calc(100vh / 10 * 6) / calc(100vw / 16 + 1px) calc(100vh / 10 + 1px) no-repeat,
+    linear-gradient(var(--glitch-olive), var(--glitch-olive)) calc(100vw / 16 * 14) calc(100vh / 10 * 7) / calc(100vw / 16 + 1px) calc(100vh / 10 + 1px) no-repeat,
+    linear-gradient(var(--glitch-olive), var(--glitch-olive)) calc(100vw / 16 * 15) calc(100vh / 10 * 7) / calc(100vw / 16 + 1px) calc(100vh / 10 + 1px) no-repeat,
+    linear-gradient(var(--glitch-grey), var(--glitch-grey)) calc(100vw / 16 * 9) calc(100vh / 10 * 8) / calc(100vw / 16 + 1px) calc(100vh / 10 + 1px) no-repeat,
+    linear-gradient(var(--glitch-grey), var(--glitch-grey)) calc(100vw / 16 * 10) calc(100vh / 10 * 8) / calc(100vw / 16 + 1px) calc(100vh / 10 + 1px) no-repeat,
+    linear-gradient(var(--glitch-magenta), var(--glitch-magenta)) calc(100vw / 16 * 0) calc(100vh / 10 * 9) / calc(100vw / 16 + 1px) calc(100vh / 10 + 1px) no-repeat,
+    linear-gradient(var(--glitch-magenta), var(--glitch-magenta)) calc(100vw / 16 * 1) calc(100vh / 10 * 9) / calc(100vw / 16 + 1px) calc(100vh / 10 + 1px) no-repeat,
+    linear-gradient(var(--glitch-purple), var(--glitch-purple)) calc(100vw / 16 * 10) calc(100vh / 10 * 0) / calc(100vw / 16 + 1px) calc(100vh / 10 + 1px) no-repeat,
+    linear-gradient(var(--glitch-purple), var(--glitch-purple)) calc(100vw / 16 * 11) calc(100vh / 10 * 0) / calc(100vw / 16 + 1px) calc(100vh / 10 + 1px) no-repeat,
+    linear-gradient(var(--glitch-olive), var(--glitch-olive)) calc(100vw / 16 * 5) calc(100vh / 10 * 8) / calc(100vw / 16 + 1px) calc(100vh / 10 + 1px) no-repeat;
+  --tint-fx2-blend: multiply;
+}
 [data-tint="invert"] { --shadow-filter: none; --tint-filter: invert(1); }
+/* 찢긴 줄: 가로 띠가 이따금 뒤집히고 어긋나며 화면이 찢긴다(스크립트가 띠를 만든다) */
+[data-tint="tears"] { --tint-filter: grayscale(1); --tint-fx-blend: difference; --tint-fx2-blend: multiply; }
 
 *, *::before, *::after { box-sizing: border-box; }
 ::selection { background: var(--color-thread); color: var(--color-paper); }
@@ -112,7 +161,11 @@ html:not(.js) body { -webkit-user-select: text; user-select: text; }
 }
 .tint--screen { background: var(--tint-screen); mix-blend-mode: screen; }
 .tint--mult { background: var(--tint-mult); mix-blend-mode: multiply; }
-[data-tint="news"] .tint, [data-tint="red"] .tint, [data-tint="pink"] .tint, [data-tint="green"] .tint, [data-tint="blue"] .tint, [data-tint="gold"] .tint { display: block; }
+.tint--fx { background: var(--tint-fx); mix-blend-mode: var(--tint-fx-blend); }
+.tint--fx2 { background: var(--tint-fx2); mix-blend-mode: var(--tint-fx2-blend); }
+[data-tint="violet"] .tint--duo, [data-tint="blue"] .tint--duo, [data-tint="blood"] .tint--duo,
+[data-tint="split"] .tint--fx, [data-tint="split"] .tint--fx2, [data-tint="blocks"] .tint--fx2,
+[data-tint="tears"] .tint--fx, [data-tint="tears"] .tint--fx2 { display: block; }
 
 /* 펼친 책(964:340)이 화면에 꽉 차게 */
 .shift {
@@ -376,71 +429,71 @@ html:not(.js) .handle, html:not(.js) .panel, html:not(.js) .rotate, html:not(.js
       <div class="page" data-page="2" aria-label="2쪽"><img class="sheet" src="pages/p02.webp" alt=""></div>
       <div class="page" data-page="3" aria-label="3쪽"><img class="sheet" src="pages/p03.webp" alt=""></div>
       <div class="page" data-page="4" aria-label="4쪽"><div class="stack"><img class="layer full" src="pages/s04.webp" alt=""><img class="layer own" src="pages/p04.webp" alt=""></div></div>
-      <div class="page" data-page="5" aria-label="5쪽"><img class="sheet" src="pages/p05.webp" alt=""></div>
-      <div class="page page--img" data-page="6" aria-label="6쪽"><div class="stack"><img class="layer full" src="pages/s06.webp" alt=""><img class="layer own" src="pages/p06.webp" alt=""></div></div>
-      <div class="page" data-page="7" aria-label="7쪽"><img class="sheet" src="pages/p07.webp" alt=""></div>
-      <div class="page page--img" data-page="8" aria-label="8쪽"><div class="stack"><img class="layer full" src="pages/s08.webp" alt=""><img class="layer own" src="pages/p08.webp" alt=""></div></div>
-      <div class="page" data-page="9" aria-label="9쪽"><img class="sheet" src="pages/p09.webp" alt=""></div>
-      <div class="page page--img" data-page="10" aria-label="10쪽"><div class="stack"><img class="layer full" src="pages/s10.webp" alt=""><img class="layer own" src="pages/p10.webp" alt=""></div></div>
-      <div class="page" data-page="11" aria-label="11쪽"><img class="sheet" src="pages/p11.webp" alt=""></div>
-      <div class="page page--img" data-page="12" aria-label="12쪽"><div class="stack"><img class="layer full" src="pages/s12.webp" alt=""><img class="layer own" src="pages/p12.webp" alt=""></div></div>
-      <div class="page" data-page="13" aria-label="13쪽"><img class="sheet" src="pages/p13.webp" alt=""></div>
-      <div class="page page--img" data-page="14" aria-label="14쪽"><div class="stack"><img class="layer full" src="pages/s14.webp" alt=""><img class="layer own" src="pages/p14.webp" alt=""></div></div>
-      <div class="page" data-page="15" aria-label="15쪽"><img class="sheet" src="pages/p15.webp" alt=""></div>
-      <div class="page page--img" data-page="16" aria-label="16쪽"><div class="stack"><img class="layer full" src="pages/s16.webp" alt=""><img class="layer own" src="pages/p16.webp" alt=""></div></div>
-      <div class="page" data-page="17" aria-label="17쪽"><img class="sheet" src="pages/p17.webp" alt=""></div>
-      <div class="page page--img" data-page="18" aria-label="18쪽"><div class="stack"><img class="layer full" src="pages/s18.webp" alt=""><img class="layer own" src="pages/p18.webp" alt=""></div></div>
-      <div class="page" data-page="19" aria-label="19쪽"><img class="sheet" src="pages/p19.webp" alt=""></div>
-      <div class="page page--img" data-page="20" aria-label="20쪽"><div class="stack"><img class="layer full" src="pages/s20.webp" alt=""><img class="layer own" src="pages/p20.webp" alt=""></div></div>
-      <div class="page" data-page="21" aria-label="21쪽"><img class="sheet" src="pages/p21.webp" alt=""></div>
-      <div class="page page--img" data-lift="pages/f22.webp" data-page="22" aria-label="22쪽"><div class="stack"><img class="layer full" src="pages/s22.webp" alt=""><img class="layer own" src="pages/p22.webp" alt=""></div></div>
-      <div class="page" data-page="23" aria-label="23쪽"><img class="sheet" src="pages/p23.webp" alt=""></div>
-      <div class="page page--img" data-lift="pages/f24.webp" data-page="24" aria-label="24쪽"><div class="stack"><img class="layer full" src="pages/s24.webp" alt=""><img class="layer own" src="pages/p24.webp" alt=""></div></div>
-      <div class="page" data-page="25" aria-label="25쪽"><img class="sheet" src="pages/p25.webp" alt=""></div>
-      <div class="page page--img" data-page="26" aria-label="26쪽"><div class="stack"><img class="layer full" src="pages/s26.webp" alt=""><img class="layer own" src="pages/p26.webp" alt=""></div></div>
-      <div class="page" data-page="27" aria-label="27쪽"><img class="sheet" src="pages/p27.webp" alt=""></div>
-      <div class="page page--img" data-page="28" aria-label="28쪽"><div class="stack"><img class="layer full" src="pages/s28.webp" alt=""><img class="layer own" src="pages/p28.webp" alt=""></div></div>
-      <div class="page" data-page="29" aria-label="29쪽"><img class="sheet" src="pages/p29.webp" alt=""></div>
-      <div class="page page--img" data-lift="pages/f30.webp" data-page="30" aria-label="30쪽"><div class="stack"><img class="layer full" src="pages/s30.webp" alt=""><img class="layer own" src="pages/p30.webp" alt=""></div></div>
-      <div class="page" data-page="31" aria-label="31쪽"><img class="sheet" src="pages/p31.webp" alt=""></div>
-      <div class="page page--img" data-page="32" aria-label="32쪽"><div class="stack"><img class="layer full" src="pages/s32.webp" alt=""><img class="layer own" src="pages/p32.webp" alt=""></div></div>
-      <div class="page" data-page="33" aria-label="33쪽"><img class="sheet" src="pages/p33.webp" alt=""></div>
-      <div class="page page--img" data-page="34" aria-label="34쪽"><div class="stack"><img class="layer full" src="pages/s34.webp" alt=""><img class="layer own" src="pages/p34.webp" alt=""></div></div>
-      <div class="page" data-page="35" aria-label="35쪽"><img class="sheet" src="pages/p35.webp" alt=""></div>
-      <div class="page page--img" data-page="36" aria-label="36쪽"><div class="stack"><img class="layer full" src="pages/s36.webp" alt=""><img class="layer own" src="pages/p36.webp" alt=""></div></div>
-      <div class="page" data-page="37" aria-label="37쪽"><img class="sheet" src="pages/p37.webp" alt=""></div>
-      <div class="page page--img" data-page="38" aria-label="38쪽"><div class="stack"><img class="layer full" src="pages/s38.webp" alt=""><img class="layer own" src="pages/p38.webp" alt=""></div></div>
-      <div class="page" data-page="39" aria-label="39쪽"><img class="sheet" src="pages/p39.webp" alt=""></div>
-      <div class="page page--img" data-page="40" aria-label="40쪽"><div class="stack"><img class="layer full" src="pages/s40.webp" alt=""><img class="layer own" src="pages/p40.webp" alt=""></div></div>
-      <div class="page" data-page="41" aria-label="41쪽"><img class="sheet" src="pages/p41.webp" alt=""></div>
-      <div class="page page--img" data-page="42" aria-label="42쪽"><div class="stack"><img class="layer full" src="pages/s42.webp" alt=""><img class="layer own" src="pages/p42.webp" alt=""></div></div>
-      <div class="page" data-page="43" aria-label="43쪽"><img class="sheet" src="pages/p43.webp" alt=""></div>
-      <div class="page page--img" data-page="44" aria-label="44쪽"><div class="stack"><img class="layer full" src="pages/s44.webp" alt=""><img class="layer own" src="pages/p44.webp" alt=""></div></div>
-      <div class="page" data-page="45" aria-label="45쪽"><img class="sheet" src="pages/p45.webp" alt=""></div>
-      <div class="page page--img" data-lift="pages/f46.webp" data-page="46" aria-label="46쪽"><div class="stack"><img class="layer full" src="pages/s46.webp" alt=""><img class="layer own" src="pages/p46.webp" alt=""></div></div>
-      <div class="page" data-page="47" aria-label="47쪽"><img class="sheet" src="pages/p47.webp" alt=""></div>
-      <div class="page page--img" data-lift="pages/f48.webp" data-page="48" aria-label="48쪽"><div class="stack"><img class="layer full" src="pages/s48.webp" alt=""><img class="layer own" src="pages/p48.webp" alt=""></div></div>
-      <div class="page" data-page="49" aria-label="49쪽"><img class="sheet" src="pages/p49.webp" alt=""></div>
-      <div class="page page--img" data-lift="pages/f50.webp" data-page="50" aria-label="50쪽"><div class="stack"><img class="layer full" src="pages/s50.webp" alt=""><img class="layer own" src="pages/p50.webp" alt=""></div></div>
-      <div class="page" data-page="51" aria-label="51쪽"><img class="sheet" src="pages/p51.webp" alt=""></div>
-      <div class="page page--img" data-lift="pages/f52.webp" data-page="52" aria-label="52쪽"><div class="stack"><img class="layer full" src="pages/s52.webp" alt=""><img class="layer own" src="pages/p52.webp" alt=""></div></div>
-      <div class="page" data-page="53" aria-label="53쪽"><img class="sheet" src="pages/p53.webp" alt=""></div>
-      <div class="page page--img" data-lift="pages/f54.webp" data-page="54" aria-label="54쪽"><div class="stack"><img class="layer full" src="pages/s54.webp" alt=""><img class="layer own" src="pages/p54.webp" alt=""></div></div>
-      <div class="page" data-page="55" aria-label="55쪽"><img class="sheet" src="pages/p55.webp" alt=""></div>
-      <div class="page page--img" data-lift="pages/f56.webp" data-page="56" aria-label="56쪽"><div class="stack"><img class="layer full" src="pages/s56.webp" alt=""><img class="layer own" src="pages/p56.webp" alt=""></div></div>
-      <div class="page" data-page="57" aria-label="57쪽"><img class="sheet" src="pages/p57.webp" alt=""></div>
-      <div class="page page--img" data-page="58" aria-label="58쪽"><div class="stack"><img class="layer full" src="pages/s58.webp" alt=""><img class="layer own" src="pages/p58.webp" alt=""></div></div>
-      <div class="page" data-page="59" aria-label="59쪽"><img class="sheet" src="pages/p59.webp" alt=""></div>
-      <div class="page page--img" data-page="60" aria-label="60쪽"><div class="stack"><img class="layer full" src="pages/s60.webp" alt=""><img class="layer own" src="pages/p60.webp" alt=""></div></div>
-      <div class="page" data-page="61" aria-label="61쪽"><img class="sheet" src="pages/p61.webp" alt=""></div>
-      <div class="page page--img" data-page="62" aria-label="62쪽"><div class="stack"><img class="layer full" src="pages/s62.webp" alt=""><img class="layer own" src="pages/p62.webp" alt=""></div></div>
-      <div class="page" data-page="63" aria-label="63쪽"><img class="sheet" src="pages/p63.webp" alt=""></div>
-      <div class="page page--img" data-page="64" aria-label="64쪽"><div class="stack"><img class="layer full" src="pages/s64.webp" alt=""><img class="layer own" src="pages/p64.webp" alt=""></div></div>
-      <div class="page" data-page="65" aria-label="65쪽"><img class="sheet" src="pages/p65.webp" alt=""></div>
-      <div class="page" data-page="66" aria-label="66쪽"><img class="sheet" src="pages/p66.webp" alt=""></div>
-      <div class="page" data-page="67" aria-label="67쪽"><img class="sheet" src="pages/p67.webp" alt=""></div>
-      <div class="page" data-page="68" aria-label="68쪽"><img class="sheet" src="pages/p68.webp" alt=""></div>
-      <div class="page" data-page="69" aria-label="69쪽"><img class="sheet" src="pages/p69.webp" alt=""></div>
+      <div class="page" data-page="5" aria-label="5쪽"><img loading="lazy" class="sheet" src="pages/p05.webp" alt=""></div>
+      <div class="page page--img" data-page="6" aria-label="6쪽"><div class="stack"><img loading="lazy" class="layer full" src="pages/s06.webp" alt=""><img loading="lazy" class="layer own" src="pages/p06.webp" alt=""></div></div>
+      <div class="page" data-page="7" aria-label="7쪽"><img loading="lazy" class="sheet" src="pages/p07.webp" alt=""></div>
+      <div class="page page--img" data-page="8" aria-label="8쪽"><div class="stack"><img loading="lazy" class="layer full" src="pages/s08.webp" alt=""><img loading="lazy" class="layer own" src="pages/p08.webp" alt=""></div></div>
+      <div class="page" data-page="9" aria-label="9쪽"><img loading="lazy" class="sheet" src="pages/p09.webp" alt=""></div>
+      <div class="page page--img" data-page="10" aria-label="10쪽"><div class="stack"><img loading="lazy" class="layer full" src="pages/s10.webp" alt=""><img loading="lazy" class="layer own" src="pages/p10.webp" alt=""></div></div>
+      <div class="page" data-page="11" aria-label="11쪽"><img loading="lazy" class="sheet" src="pages/p11.webp" alt=""></div>
+      <div class="page page--img" data-page="12" aria-label="12쪽"><div class="stack"><img loading="lazy" class="layer full" src="pages/s12.webp" alt=""><img loading="lazy" class="layer own" src="pages/p12.webp" alt=""></div></div>
+      <div class="page" data-page="13" aria-label="13쪽"><img loading="lazy" class="sheet" src="pages/p13.webp" alt=""></div>
+      <div class="page page--img" data-page="14" aria-label="14쪽"><div class="stack"><img loading="lazy" class="layer full" src="pages/s14.webp" alt=""><img loading="lazy" class="layer own" src="pages/p14.webp" alt=""></div></div>
+      <div class="page" data-page="15" aria-label="15쪽"><img loading="lazy" class="sheet" src="pages/p15.webp" alt=""></div>
+      <div class="page page--img" data-page="16" aria-label="16쪽"><div class="stack"><img loading="lazy" class="layer full" src="pages/s16.webp" alt=""><img loading="lazy" class="layer own" src="pages/p16.webp" alt=""></div></div>
+      <div class="page" data-page="17" aria-label="17쪽"><img loading="lazy" class="sheet" src="pages/p17.webp" alt=""></div>
+      <div class="page page--img" data-page="18" aria-label="18쪽"><div class="stack"><img loading="lazy" class="layer full" src="pages/s18.webp" alt=""><img loading="lazy" class="layer own" src="pages/p18.webp" alt=""></div></div>
+      <div class="page" data-page="19" aria-label="19쪽"><img loading="lazy" class="sheet" src="pages/p19.webp" alt=""></div>
+      <div class="page page--img" data-page="20" aria-label="20쪽"><div class="stack"><img loading="lazy" class="layer full" src="pages/s20.webp" alt=""><img loading="lazy" class="layer own" src="pages/p20.webp" alt=""></div></div>
+      <div class="page" data-page="21" aria-label="21쪽"><img loading="lazy" class="sheet" src="pages/p21.webp" alt=""></div>
+      <div class="page page--img" data-lift="pages/f22.webp" data-page="22" aria-label="22쪽"><div class="stack"><img loading="lazy" class="layer full" src="pages/s22.webp" alt=""><img loading="lazy" class="layer own" src="pages/p22.webp" alt=""></div></div>
+      <div class="page" data-page="23" aria-label="23쪽"><img loading="lazy" class="sheet" src="pages/p23.webp" alt=""></div>
+      <div class="page page--img" data-lift="pages/f24.webp" data-page="24" aria-label="24쪽"><div class="stack"><img loading="lazy" class="layer full" src="pages/s24.webp" alt=""><img loading="lazy" class="layer own" src="pages/p24.webp" alt=""></div></div>
+      <div class="page" data-page="25" aria-label="25쪽"><img loading="lazy" class="sheet" src="pages/p25.webp" alt=""></div>
+      <div class="page page--img" data-page="26" aria-label="26쪽"><div class="stack"><img loading="lazy" class="layer full" src="pages/s26.webp" alt=""><img loading="lazy" class="layer own" src="pages/p26.webp" alt=""></div></div>
+      <div class="page" data-page="27" aria-label="27쪽"><img loading="lazy" class="sheet" src="pages/p27.webp" alt=""></div>
+      <div class="page page--img" data-page="28" aria-label="28쪽"><div class="stack"><img loading="lazy" class="layer full" src="pages/s28.webp" alt=""><img loading="lazy" class="layer own" src="pages/p28.webp" alt=""></div></div>
+      <div class="page" data-page="29" aria-label="29쪽"><img loading="lazy" class="sheet" src="pages/p29.webp" alt=""></div>
+      <div class="page page--img" data-lift="pages/f30.webp" data-page="30" aria-label="30쪽"><div class="stack"><img loading="lazy" class="layer full" src="pages/s30.webp" alt=""><img loading="lazy" class="layer own" src="pages/p30.webp" alt=""></div></div>
+      <div class="page" data-page="31" aria-label="31쪽"><img loading="lazy" class="sheet" src="pages/p31.webp" alt=""></div>
+      <div class="page page--img" data-page="32" aria-label="32쪽"><div class="stack"><img loading="lazy" class="layer full" src="pages/s32.webp" alt=""><img loading="lazy" class="layer own" src="pages/p32.webp" alt=""></div></div>
+      <div class="page" data-page="33" aria-label="33쪽"><img loading="lazy" class="sheet" src="pages/p33.webp" alt=""></div>
+      <div class="page page--img" data-page="34" aria-label="34쪽"><div class="stack"><img loading="lazy" class="layer full" src="pages/s34.webp" alt=""><img loading="lazy" class="layer own" src="pages/p34.webp" alt=""></div></div>
+      <div class="page" data-page="35" aria-label="35쪽"><img loading="lazy" class="sheet" src="pages/p35.webp" alt=""></div>
+      <div class="page page--img" data-page="36" aria-label="36쪽"><div class="stack"><img loading="lazy" class="layer full" src="pages/s36.webp" alt=""><img loading="lazy" class="layer own" src="pages/p36.webp" alt=""></div></div>
+      <div class="page" data-page="37" aria-label="37쪽"><img loading="lazy" class="sheet" src="pages/p37.webp" alt=""></div>
+      <div class="page page--img" data-page="38" aria-label="38쪽"><div class="stack"><img loading="lazy" class="layer full" src="pages/s38.webp" alt=""><img loading="lazy" class="layer own" src="pages/p38.webp" alt=""></div></div>
+      <div class="page" data-page="39" aria-label="39쪽"><img loading="lazy" class="sheet" src="pages/p39.webp" alt=""></div>
+      <div class="page page--img" data-page="40" aria-label="40쪽"><div class="stack"><img loading="lazy" class="layer full" src="pages/s40.webp" alt=""><img loading="lazy" class="layer own" src="pages/p40.webp" alt=""></div></div>
+      <div class="page" data-page="41" aria-label="41쪽"><img loading="lazy" class="sheet" src="pages/p41.webp" alt=""></div>
+      <div class="page page--img" data-page="42" aria-label="42쪽"><div class="stack"><img loading="lazy" class="layer full" src="pages/s42.webp" alt=""><img loading="lazy" class="layer own" src="pages/p42.webp" alt=""></div></div>
+      <div class="page" data-page="43" aria-label="43쪽"><img loading="lazy" class="sheet" src="pages/p43.webp" alt=""></div>
+      <div class="page page--img" data-page="44" aria-label="44쪽"><div class="stack"><img loading="lazy" class="layer full" src="pages/s44.webp" alt=""><img loading="lazy" class="layer own" src="pages/p44.webp" alt=""></div></div>
+      <div class="page" data-page="45" aria-label="45쪽"><img loading="lazy" class="sheet" src="pages/p45.webp" alt=""></div>
+      <div class="page page--img" data-lift="pages/f46.webp" data-page="46" aria-label="46쪽"><div class="stack"><img loading="lazy" class="layer full" src="pages/s46.webp" alt=""><img loading="lazy" class="layer own" src="pages/p46.webp" alt=""></div></div>
+      <div class="page" data-page="47" aria-label="47쪽"><img loading="lazy" class="sheet" src="pages/p47.webp" alt=""></div>
+      <div class="page page--img" data-lift="pages/f48.webp" data-page="48" aria-label="48쪽"><div class="stack"><img loading="lazy" class="layer full" src="pages/s48.webp" alt=""><img loading="lazy" class="layer own" src="pages/p48.webp" alt=""></div></div>
+      <div class="page" data-page="49" aria-label="49쪽"><img loading="lazy" class="sheet" src="pages/p49.webp" alt=""></div>
+      <div class="page page--img" data-lift="pages/f50.webp" data-page="50" aria-label="50쪽"><div class="stack"><img loading="lazy" class="layer full" src="pages/s50.webp" alt=""><img loading="lazy" class="layer own" src="pages/p50.webp" alt=""></div></div>
+      <div class="page" data-page="51" aria-label="51쪽"><img loading="lazy" class="sheet" src="pages/p51.webp" alt=""></div>
+      <div class="page page--img" data-lift="pages/f52.webp" data-page="52" aria-label="52쪽"><div class="stack"><img loading="lazy" class="layer full" src="pages/s52.webp" alt=""><img loading="lazy" class="layer own" src="pages/p52.webp" alt=""></div></div>
+      <div class="page" data-page="53" aria-label="53쪽"><img loading="lazy" class="sheet" src="pages/p53.webp" alt=""></div>
+      <div class="page page--img" data-lift="pages/f54.webp" data-page="54" aria-label="54쪽"><div class="stack"><img loading="lazy" class="layer full" src="pages/s54.webp" alt=""><img loading="lazy" class="layer own" src="pages/p54.webp" alt=""></div></div>
+      <div class="page" data-page="55" aria-label="55쪽"><img loading="lazy" class="sheet" src="pages/p55.webp" alt=""></div>
+      <div class="page page--img" data-lift="pages/f56.webp" data-page="56" aria-label="56쪽"><div class="stack"><img loading="lazy" class="layer full" src="pages/s56.webp" alt=""><img loading="lazy" class="layer own" src="pages/p56.webp" alt=""></div></div>
+      <div class="page" data-page="57" aria-label="57쪽"><img loading="lazy" class="sheet" src="pages/p57.webp" alt=""></div>
+      <div class="page page--img" data-page="58" aria-label="58쪽"><div class="stack"><img loading="lazy" class="layer full" src="pages/s58.webp" alt=""><img loading="lazy" class="layer own" src="pages/p58.webp" alt=""></div></div>
+      <div class="page" data-page="59" aria-label="59쪽"><img loading="lazy" class="sheet" src="pages/p59.webp" alt=""></div>
+      <div class="page page--img" data-page="60" aria-label="60쪽"><div class="stack"><img loading="lazy" class="layer full" src="pages/s60.webp" alt=""><img loading="lazy" class="layer own" src="pages/p60.webp" alt=""></div></div>
+      <div class="page" data-page="61" aria-label="61쪽"><img loading="lazy" class="sheet" src="pages/p61.webp" alt=""></div>
+      <div class="page page--img" data-page="62" aria-label="62쪽"><div class="stack"><img loading="lazy" class="layer full" src="pages/s62.webp" alt=""><img loading="lazy" class="layer own" src="pages/p62.webp" alt=""></div></div>
+      <div class="page" data-page="63" aria-label="63쪽"><img loading="lazy" class="sheet" src="pages/p63.webp" alt=""></div>
+      <div class="page page--img" data-page="64" aria-label="64쪽"><div class="stack"><img loading="lazy" class="layer full" src="pages/s64.webp" alt=""><img loading="lazy" class="layer own" src="pages/p64.webp" alt=""></div></div>
+      <div class="page" data-page="65" aria-label="65쪽"><img loading="lazy" class="sheet" src="pages/p65.webp" alt=""></div>
+      <div class="page" data-page="66" aria-label="66쪽"><img loading="lazy" class="sheet" src="pages/p66.webp" alt=""></div>
+      <div class="page" data-page="67" aria-label="67쪽"><img loading="lazy" class="sheet" src="pages/p67.webp" alt=""></div>
+      <div class="page" data-page="68" aria-label="68쪽"><img loading="lazy" class="sheet" src="pages/p68.webp" alt=""></div>
+      <div class="page" data-page="69" aria-label="69쪽"><img loading="lazy" class="sheet" src="pages/p69.webp" alt=""></div>
       <div class="page" aria-label="빈 쪽"></div>
       <div class="page page--hard" data-density="hard" aria-label="뒤 면지"></div>
       <div class="page page--hard" data-density="hard" aria-label="뒤표지"><img class="sheet" src="pages/p70.webp" alt=""></div>
@@ -460,8 +513,10 @@ html:not(.js) .handle, html:not(.js) .panel, html:not(.js) .rotate, html:not(.js
     </div>
   </div>
 </main>
-<div class="tint tint--screen"></div>
-<div class="tint tint--mult"></div>
+<div class="tint tint--duo tint--screen"></div>
+<div class="tint tint--duo tint--mult"></div>
+<div class="tint tint--fx"></div>
+<div class="tint tint--fx2"></div>
 
 <button class="handle handle--top" id="openTop" type="button" aria-label="챕터" aria-controls="panelTop"></button>
 <button class="handle handle--bottom" id="openBottom" type="button" aria-label="쪽 이동" aria-controls="panelBottom"></button>
@@ -484,7 +539,8 @@ html:not(.js) .handle, html:not(.js) .panel, html:not(.js) .rotate, html:not(.js
 <script>
 (() => {
   const DATA = {"total": 69, "spreads": [{"first": 0, "label": ""}, {"first": 1, "label": "1"}, {"first": 3, "label": "2–3"}, {"first": 5, "label": "4–5"}, {"first": 7, "label": "6–7"}, {"first": 9, "label": "8–9"}, {"first": 11, "label": "10–11"}, {"first": 13, "label": "12–13"}, {"first": 15, "label": "14–15"}, {"first": 17, "label": "16–17"}, {"first": 19, "label": "18–19"}, {"first": 21, "label": "20–21"}, {"first": 23, "label": "22–23"}, {"first": 25, "label": "24–25"}, {"first": 27, "label": "26–27"}, {"first": 29, "label": "28–29"}, {"first": 31, "label": "30–31"}, {"first": 33, "label": "32–33"}, {"first": 35, "label": "34–35"}, {"first": 37, "label": "36–37"}, {"first": 39, "label": "38–39"}, {"first": 41, "label": "40–41"}, {"first": 43, "label": "42–43"}, {"first": 45, "label": "44–45"}, {"first": 47, "label": "46–47"}, {"first": 49, "label": "48–49"}, {"first": 51, "label": "50–51"}, {"first": 53, "label": "52–53"}, {"first": 55, "label": "54–55"}, {"first": 57, "label": "56–57"}, {"first": 59, "label": "58–59"}, {"first": 61, "label": "60–61"}, {"first": 63, "label": "62–63"}, {"first": 65, "label": "64–65"}, {"first": 67, "label": "66–67"}, {"first": 69, "label": "68–69"}, {"first": 71, "label": ""}, {"first": 73, "label": ""}], "chapters": [{"page": 5, "index": 6, "name": "Surprise", "numeral": "일", "src": "chapters/c1.webp"}, {"page": 13, "index": 14, "name": "Joy", "numeral": "이", "src": "chapters/c2.webp"}, {"page": 21, "index": 22, "name": "Love", "numeral": "삼", "src": "chapters/c3.webp"}, {"page": 27, "index": 28, "name": "Anxiety", "numeral": "사", "src": "chapters/c4.webp"}, {"page": 33, "index": 34, "name": "Fear", "numeral": "오", "src": "chapters/c5.webp"}, {"page": 41, "index": 42, "name": "Disillusionment", "numeral": "육", "src": "chapters/c6.webp"}, {"page": 47, "index": 48, "name": "Sorrow", "numeral": "칠", "src": "chapters/c7.webp"}, {"page": 53, "index": 54, "name": "Loneliness", "numeral": "팔", "src": "chapters/c8.webp"}, {"page": 59, "index": 60, "name": "Resignation", "numeral": "구", "src": "chapters/c9.webp"}]};
-  const TINTS = ["", "sepia", "news", "red", "pink", "green", "blue", "gold", "invert"];
+  // 통째로 뒤집힌 화면으로 시작해, 색만 바뀌는 셋을 지나, 화면에 끼어들고, 찢기고, 갈라진다
+  const TINTS = ["", "invert", "violet", "blood", "blue", "blocks", "tears", "split"];
 
   const root = document.documentElement;
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -587,11 +643,22 @@ html:not(.js) .handle, html:not(.js) .panel, html:not(.js) .rotate, html:not(.js
     lift.setAttribute("aria-hidden", "true");
     const im = new Image();
     im.alt = "";
-    im.src = el.dataset.lift;
     lift.append(im);
     el.parentNode.append(lift);
     return lift;
   });
+  /* 앞뒤 펼침면 이미지를 미리 읽고 풀어 둔다: 미뤄 둔(lazy) 이미지를 깨우고 디코딩해 넘길 때 빈 장이나 버벅임이 없게 */
+  function warm(i) {
+    const L = leftOf(Math.max(1, i));
+    for (let j = Math.max(0, L - 4); j <= Math.min(pageEls.length - 1, L + 7); j++) {
+      for (const im of pageEls[j].querySelectorAll('img[loading="lazy"]')) {
+        im.loading = "eager";
+        if (im.decode) im.decode().catch(() => {});
+      }
+      const lift = lifts[j];
+      if (lift && !lift.firstChild.getAttribute("src")) lift.firstChild.src = pageEls[j].dataset.lift;
+    }
+  }
   function follow(j) {
     const el = pageEls[j], lift = lifts[j];
     const on = stacks[j].classList.contains("is-turning") && flip.getState() !== "read" && el.style.display !== "none";
@@ -608,13 +675,6 @@ html:not(.js) .handle, html:not(.js) .panel, html:not(.js) .rotate, html:not(.js
   bookEl.addEventListener("mousedown", (e) => side(e.clientX), true);
   bookEl.addEventListener("mousemove", (e) => { if (!e.buttons) side(e.clientX); }, true);
   bookEl.addEventListener("touchstart", (e) => side(e.touches[0].clientX), { capture: true, passive: true });
-
-  // 앞뒤 펼침면 이미지를 미리 풀어 두어 넘길 때 버벅이지 않게
-  function warm(i) {
-    for (let j = Math.max(0, i - 4); j <= Math.min(last, i + 5); j++) {
-      pageEls[j].querySelectorAll("img").forEach((im) => { if (im.decode) im.decode().catch(() => {}); });
-    }
-  }
 
   /* 빛: 왼쪽 위 고정 */
   const SUN = (() => { const v = [-0.45, -0.6, 1.5]; const m = Math.hypot(...v); return v.map((a) => a / m); })();
@@ -872,6 +932,7 @@ html:not(.js) .handle, html:not(.js) .panel, html:not(.js) .rotate, html:not(.js
   });
 
   function sync(i) {
+    warm(i);
     const k = spreadOf(i);
     const closed = i === 0 ? "front" : i >= last ? "back" : "";
     shift.dataset.closed = closed;
@@ -886,7 +947,6 @@ html:not(.js) .handle, html:not(.js) .panel, html:not(.js) .rotate, html:not(.js
     let cur = -1;
     DATA.chapters.forEach((c, j) => { if (page >= c.page) cur = j; });
     chapterBtns.forEach((b, j) => b.setAttribute("aria-current", String(j === cur)));
-    warm(i);
   }
 
   /* 표지가 넘어갈 때 책상 그림자: 남아 있는 책장 더미 쪽은 그대로, 표지가 내려앉는 쪽은 서서히,
@@ -919,10 +979,83 @@ html:not(.js) .handle, html:not(.js) .panel, html:not(.js) .rotate, html:not(.js
 
   /* 색 */
   let tint = Math.max(0, TINTS.indexOf(store.get("tami-tint") || ""));
+  /* 색 블록 필터의 모자이크: 16 x 10 격자 위에서 칸 덩어리가 칸 단위로 툭툭 밀리고, 가끔 다른 자리에 새로 생긴다.
+     빛에 민감한 사람을 위해 1초에 세 번보다 적게 바뀌고, 동작 줄이기를 켜면 멈춘 한 장면만 보인다. */
+  const mosaic = (() => {
+    const el = document.querySelector(".tint--fx2");
+    const COLS = 16, ROWS = 10, COLORS = ["magenta", "magenta", "purple", "olive", "grey"];
+    const rnd = (n) => Math.floor(Math.random() * n);
+    const spawn = () => ({ c: rnd(COLS), r: rnd(ROWS), len: 1 + rnd(3), step: Math.random() < 0.35 ? (Math.random() < 0.5 ? -1 : 1) : 0, color: COLORS[rnd(COLORS.length)] });
+    let blobs = [], timer = 0;
+    const cell = (c, r, color) => `linear-gradient(var(--glitch-${color}), var(--glitch-${color})) calc(100vw / ${COLS} * ${c}) calc(100vh / ${ROWS} * ${r}) / calc(100vw / ${COLS} + 1px) calc(100vh / ${ROWS} + 1px) no-repeat`;
+    function paint() {
+      const parts = [];
+      for (const b of blobs) {
+        for (let i = 0; i < b.len; i++) parts.push(cell((b.c + i) % COLS, b.r, b.color));
+        // 계단: 덩어리 끝에서 한 칸 아래(또는 위)로 엇갈려 한 칸 더
+        if (b.step) parts.push(cell((b.c + b.len) % COLS, (b.r + b.step + ROWS) % ROWS, b.color));
+      }
+      el.style.setProperty("--tint-fx2", parts.join(","));
+    }
+    function tick() {
+      for (let i = 0; i < blobs.length; i++) {
+        const roll = Math.random();
+        if (roll < 0.18) blobs[i] = spawn();
+        else if (roll < 0.62) blobs[i].c = (blobs[i].c + (Math.random() < 0.7 ? 1 : 2) * (blobs[i].r % 2 ? -1 : 1) + COLS) % COLS;
+      }
+      paint();
+      timer = setTimeout(tick, 360 + rnd(240));
+    }
+    return {
+      start() {
+        if (!blobs.length) blobs = Array.from({ length: 9 }, spawn);
+        clearTimeout(timer); timer = 0;
+        paint();
+        if (!reduce && !document.hidden) timer = setTimeout(tick, 360);
+      },
+      stop() { clearTimeout(timer); timer = 0; blobs = []; el.style.removeProperty("--tint-fx2"); },
+      pause() { clearTimeout(timer); timer = 0; },
+    };
+  })();
+  /* 찢긴 줄: 몇 개의 가로 띠가 뒤집히고(difference) 옆으로 어긋난 색 띠가 붙는다. 조용한 틈을 섞어 이따금 찢긴다.
+     모자이크와 같이 1초에 세 번보다 적게 바뀌고, 동작 줄이기를 켜면 멈춘 한 장면만 보인다. */
+  const tears = (() => {
+    const fx = document.querySelector(".tint--fx"), fx2 = document.querySelector(".tint--fx2");
+    const COLORS = ["magenta", "mint", "olive", "purple"];
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    const band = (color, x, y, w, h) => `linear-gradient(var(--glitch-${color}), var(--glitch-${color})) ${x.toFixed(1)}vw ${y.toFixed(1)}vh / ${w.toFixed(1)}vw ${h.toFixed(1)}vh no-repeat`;
+    let timer = 0;
+    function paint(quiet) {
+      const inv = [], col = [];
+      const n = quiet ? 1 : 2 + Math.floor(Math.random() * 4);
+      for (let i = 0; i < n; i++) {
+        const y = rnd(0, 96), h = rnd(0.8, quiet ? 2 : 9), x = Math.random() < 0.5 ? 0 : rnd(0, 40);
+        inv.push(band("white", x, y, 100 - x, h));
+        if (Math.random() < 0.7) col.push(band(COLORS[Math.floor(Math.random() * COLORS.length)], rnd(-10, 30), y + rnd(-2, 2), rnd(30, 80), h * rnd(0.4, 1)));
+      }
+      fx.style.setProperty("--tint-fx", inv.join(","));
+      fx2.style.setProperty("--tint-fx2", col.length ? col.join(",") : "none");
+    }
+    function tick() { paint(Math.random() < 0.3); timer = setTimeout(tick, 340 + Math.random() * 420); }
+    return {
+      start() { clearTimeout(timer); timer = 0; paint(false); if (!reduce && !document.hidden) timer = setTimeout(tick, 400); },
+      stop() { clearTimeout(timer); timer = 0; fx.style.removeProperty("--tint-fx"); fx2.style.removeProperty("--tint-fx2"); },
+      pause() { clearTimeout(timer); timer = 0; },
+    };
+  })();
+  const MOVERS = { blocks: mosaic, tears };
+  document.addEventListener("visibilitychange", () => {
+    const m = MOVERS[TINTS[tint]];
+    if (!m) return;
+    if (document.hidden) m.pause(); else m.start();
+  });
+
   function setTint(k) {
     tint = (k + TINTS.length) % TINTS.length;
     if (TINTS[tint]) root.dataset.tint = TINTS[tint]; else delete root.dataset.tint;
     store.set("tami-tint", TINTS[tint]);
+    for (const [name, m] of Object.entries(MOVERS)) if (name !== TINTS[tint]) m.stop();
+    if (MOVERS[TINTS[tint]]) MOVERS[TINTS[tint]].start();
   }
   setTint(tint);
 
@@ -1070,7 +1203,10 @@ html:not(.js) .handle, html:not(.js) .panel, html:not(.js) .rotate, html:not(.js
   // 사파리: 두 손가락 동작이 화면 확대로 새지 않게
   document.addEventListener("gesturestart", (e) => e.preventDefault());
   // 컴퓨터: 책 밖 회색 부분을 두 번 누르면 색이 바뀐다
-  window.addEventListener("dblclick", (e) => {
+  // 더블클릭 이벤트는 빠르게 이어 누르면 첫 쌍에서만 오므로(세 번째부터는 '세 번 클릭'으로 셈),
+  // 이어지는 클릭 수를 보고 두 번째 클릭마다 바꾼다: 더블클릭을 연달아 해도 그때마다 넘어간다.
+  window.addEventListener("click", (e) => {
+    if (e.detail < 2 || e.detail % 2) return;
     if (e.target.closest(".book, .object, .panel, .handle, .scrim, .rotate")) return;
     setTint(tint + 1);
   });
